@@ -8,6 +8,9 @@ import {
   matchIndexKeys,
   matchPartialFilter,
 } from "./verify-deployment-db";
+import { getMongooseConnectionOptions } from "../lib/db/mongodb";
+import { getRecentlyFoundItems } from "../lib/data/items";
+import { getCurrentUser } from "../lib/auth/demo-auth";
 
 async function runTests() {
   console.log("=================================================================");
@@ -302,6 +305,33 @@ async function runTests() {
     } else {
       console.log("ℹ️ Skipping live database check (MONGODB_URI not provided in process.env)");
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 7. Serverless Connection Resilience & Graceful Error Handling
+  // ─────────────────────────────────────────────────────────────
+  console.log("\n--- 7. Serverless Connection Resilience & Graceful Error Handling ---");
+  {
+    // Test production connection options
+    const prodOpts = getMongooseConnectionOptions(true);
+    assert(prodOpts.autoIndex === false, "autoIndex is disabled in production");
+    assert(prodOpts.bufferCommands === false, "bufferCommands is disabled");
+    assert(prodOpts.maxPoolSize === 2, "maxPoolSize is restricted to 2 for serverless isolates");
+    assert(prodOpts.serverSelectionTimeoutMS === 5000, "serverSelectionTimeoutMS is set to 5000ms");
+    assert(prodOpts.connectTimeoutMS === 5000, "connectTimeoutMS is set to 5000ms");
+    assert(prodOpts.socketTimeoutMS === 10000, "socketTimeoutMS is set to 10000ms");
+
+    // Test dev connection options
+    const devOpts = getMongooseConnectionOptions(false);
+    assert(devOpts.autoIndex === true, "autoIndex is enabled in development");
+    assert(devOpts.maxPoolSize === 10, "maxPoolSize is 10 in development");
+
+    // Test graceful query fallback on failure
+    const items = await getRecentlyFoundItems(4);
+    assert(Array.isArray(items), "getRecentlyFoundItems returns array on database error");
+
+    const user = await getCurrentUser();
+    assert(user === null, "getCurrentUser returns null on database error without throwing");
   }
 
   console.log("\n=================================================================");

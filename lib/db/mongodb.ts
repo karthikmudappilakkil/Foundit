@@ -6,36 +6,87 @@ declare global {
   var mongooseCache: {
     conn: typeof mongoose | null;
     promise: Promise<typeof mongoose> | null;
+    requestId: string | null;
   } | undefined;
 }
 
 let cached = global.mongooseCache;
 
 if (!cached) {
-  cached = global.mongooseCache = { conn: null, promise: null };
+  cached = global.mongooseCache = { conn: null, promise: null, requestId: null };
+}
+
+/**
+ * Returns connection options optimized for serverless edge execution (Cloudflare Workers / Workerd).
+ * Sets explicit, fast timeouts to prevent driver commands like _Connection.sendCommand from hanging.
+ */
+export function getMongooseConnectionOptions(isProduction: boolean): mongoose.ConnectOptions {
+  return {
+    bufferCommands: false,
+    autoIndex: !isProduction, // Disable background index creation in production to prevent hanging _Connection.sendCommand
+    maxPoolSize: isProduction ? 2 : 10,
+    serverSelectionTimeoutMS: 5000, // 5s timeout instead of 30s default
+    connectTimeoutMS: 5000,
+    socketTimeoutMS: 10000,
+  };
+}
+
+/**
+ * Attempts to extract the active request ID (e.g. Cloudflare cf-ray or x-request-id)
+ * from the Next.js request context if available.
+ */
+async function getActiveRequestId(): Promise<string | null> {
+  try {
+    const { headers } = await import("next/headers");
+    const h = headers();
+    return h.get("cf-ray") || h.get("x-request-id") || null;
+  } catch {
+    // Outside request context (e.g., build time, migration, test script)
+    return null;
+  }
 }
 
 export async function connectToDatabase(): Promise<typeof mongoose> {
-  if (cached!.conn) {
-    return cached!.conn;
+  const env = getEnv();
+  const isProduction = env.NODE_ENV === "production";
+  const currentRequestId = await getActiveRequestId();
+
+  // In Cloudflare Workers / production edge, TCP sockets cannot be shared across different
+  // incoming HTTP requests. If a new request arrives, any connection from a previous request
+  // must be disconnected before opening a fresh socket in the current request context.
+  if (currentRequestId && cached?.requestId && cached.requestId !== currentRequestId) {
+    if (mongoose.connection?.readyState !== 0) {
+      try {
+        await mongoose.disconnect();
+      } catch {
+        // Disconnect error ignored; will reconnect fresh
+      }
+    }
+    cached.conn = null;
+    cached.promise = null;
+    cached.requestId = null;
   }
 
-  if (!cached!.promise) {
-    const { MONGODB_URI } = getEnv();
-    const opts: mongoose.ConnectOptions = {
-      bufferCommands: false,
-      maxPoolSize: 10,
-    };
+  // Reuse existing connection within the SAME request (or outside request context in dev/scripts)
+  if (cached?.conn && cached.conn.connection?.readyState === 1) {
+    return cached.conn;
+  }
 
-    cached!.promise = mongoose.connect(MONGODB_URI, opts).then((m) => {
+  if (!cached?.promise) {
+    const opts = getMongooseConnectionOptions(isProduction);
+
+    cached!.promise = mongoose.connect(env.MONGODB_URI, opts).then((m) => {
       return m;
     });
   }
 
   try {
     cached!.conn = await cached!.promise;
+    cached!.requestId = currentRequestId;
   } catch (error) {
     cached!.promise = null;
+    cached!.conn = null;
+    cached!.requestId = null;
     throw error;
   }
 

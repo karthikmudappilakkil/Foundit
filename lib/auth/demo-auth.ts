@@ -150,34 +150,39 @@ export async function authenticateDemoUser(email: string): Promise<AuthUser> {
  * Retrieves the currently authenticated user by reading the session and fetching the fresh DB record.
  */
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const session = await getSession();
-  if (!session) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return null;
+    }
+
+    await connectToDatabase();
+    const user = await User.findById(session.userId).maxTimeMS(4000);
+    if (!user) {
+      await clearSessionCookie();
+      return null;
+    }
+
+    return {
+      id: user._id.toString(),
+      name: user.name,
+      email: user.email,
+      role: user.role, // Determined strictly by server-side DB record
+      googleId: user.googleId,
+      studentId: user.studentId,
+      isProfileComplete: Boolean(user.isProfileComplete),
+      enrollmentStatus: user.enrollmentStatus || "unverified",
+      authProvider: user.authProvider || "demo",
+      department: user.department,
+      year: user.year,
+      avatarInitials: user.avatarInitials,
+      verifiedBy: user.verifiedBy?.toString(),
+      verifiedAt: user.verifiedAt?.toISOString(),
+    };
+  } catch (err: any) {
+    console.error("Failed to resolve current user session:", err?.message || "Session database query failed");
     return null;
   }
-
-  await connectToDatabase();
-  const user = await User.findById(session.userId);
-  if (!user) {
-    await clearSessionCookie();
-    return null;
-  }
-
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    role: user.role, // Determined strictly by server-side DB record
-    googleId: user.googleId,
-    studentId: user.studentId,
-    isProfileComplete: Boolean(user.isProfileComplete),
-    enrollmentStatus: user.enrollmentStatus || "unverified",
-    authProvider: user.authProvider || "demo",
-    department: user.department,
-    year: user.year,
-    avatarInitials: user.avatarInitials,
-    verifiedBy: user.verifiedBy?.toString(),
-    verifiedAt: user.verifiedAt?.toISOString(),
-  };
 }
 
 /**

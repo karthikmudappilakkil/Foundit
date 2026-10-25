@@ -42,17 +42,25 @@ function sanitizeItem(item: any): SerializedItem {
  * Strictly filters by type: 'found' and status: 'active'.
  */
 export async function getRecentlyFoundItems(limit = 4): Promise<SerializedItem[]> {
-  await connectToDatabase();
+  try {
+    await connectToDatabase();
 
-  const items = await Item.find({
-    type: "found",
-    status: "active",
-  })
-    .sort({ createdAt: -1 })
-    .limit(limit)
-    .lean();
+    const items = await Item.find({
+      type: "found",
+      status: "active",
+    })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .maxTimeMS(4000)
+      .lean();
 
-  return items.map(sanitizeItem);
+    return items.map(sanitizeItem);
+  } catch (err: any) {
+    // Graceful fallback for serverless edge rendering:
+    // Log sanitized error without leaking connection credentials, and return empty feed
+    console.error("Failed to fetch recently found items for homepage:", err?.message || "Database query failed");
+    return [];
+  }
 }
 
 export interface BrowseFilters {
@@ -103,6 +111,7 @@ export async function getBrowseItems(filters: BrowseFilters = {}): Promise<Seria
   const items = await Item.find(conditions)
     .sort({ createdAt: -1 })
     .limit(limit)
+    .maxTimeMS(4000)
     .lean();
 
   return items.map(sanitizeItem);
@@ -119,7 +128,7 @@ export async function getItemById(id: string): Promise<SerializedItem | null> {
 
   await connectToDatabase();
 
-  const item = await Item.findById(id).lean();
+  const item = await Item.findById(id).maxTimeMS(4000).lean();
   if (!item) {
     return null;
   }
