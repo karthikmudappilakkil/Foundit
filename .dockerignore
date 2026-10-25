@@ -1,0 +1,40 @@
+# Version control
+.git
+.gitignore
+
+# Environment files and credentials (never bake secrets or local configs into Docker images)
+.env
+.env.*
+.env*.local
+*.pem
+*.key
+*.cert
+
+# Local build artifacts and caches
+.next
+.open-next
+.wrangler
+out
+build
+dist
+coverage
+.turbo
+*.tsbuildinfo
+
+# Dependencies
+node_modules
+
+# Private uploads storage (host storage must be mounted via volume, never baked into image)
+storage/secure-uploads/*
+!storage/secure-uploads/.gitkeep
+
+# System and editor files
+.DS_Store
+*.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documentation and project assets not required in image
+.agents
+UiReference

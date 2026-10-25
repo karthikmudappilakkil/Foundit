@@ -1,0 +1,64 @@
+services:
+  foundit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: foundit-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - MONGODB_URI=${MONGODB_URI}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - SECURE_STORAGE_PATH=/app/storage/secure-uploads
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-admin@college.ac.in}
+      - ALLOWED_EMAIL_DOMAINS=${ALLOWED_EMAIL_DOMAINS:-}
+      - ENABLE_DEMO_AUTH=false
+    volumes:
+      # Persistent host directory for private photo uploads & claim evidence
+      - ./storage/secure-uploads:/app/storage/secure-uploads
+    expose:
+      - "3000"
+    networks:
+      - foundit-internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/auth/me"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: foundit-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - foundit-internal
+    depends_on:
+      foundit:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+    name: foundit_caddy_data
+  caddy_config:
+    name: foundit_caddy_config
+
+networks:
+  foundit-internal:
+    name: foundit_network
+    driver: bridge

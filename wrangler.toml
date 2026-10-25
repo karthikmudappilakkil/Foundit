@@ -1,0 +1,32 @@
+name = "foundit"
+main = ".open-next/worker.js"
+compatibility_date = "2024-12-30"
+compatibility_flags = ["nodejs_compat", "no_handle_cross_request_promise_resolution"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+# Private R2 bucket for original found-item photos and confidential claim ownership evidence.
+# Access is strictly controlled via authenticated server-side streaming routes:
+# - GET /api/media/items/[id]/photo: authorized administrators only.
+# - GET /api/media/claims/[id]/evidence: permitted claimant or authorized administrators only.
+# This bucket is strictly private and is NEVER exposed directly to the public web.
+[[r2_buckets]]
+binding = "SECURE_UPLOADS_BUCKET"
+bucket_name = "foundit-secure-uploads"
+preview_bucket_name = "foundit-secure-uploads-preview"
+
+[vars]
+NODE_ENV = "production"
+ENABLE_DEMO_AUTH = "false"
+SECURE_STORAGE_PATH = "./storage/secure-uploads"
+
+# Required production secrets to configure via Cloudflare Dashboard or `npx wrangler secret put <NAME>`:
+# - MONGODB_URI (e.g. mongodb+srv://... to MongoDB Atlas cluster)
+# - SESSION_SECRET (minimum 32-character random cryptographic secret)
+# - NEXT_PUBLIC_APP_URL (production URL, e.g. https://foundit.yourdomain.workers.dev or custom domain)
+# - GOOGLE_CLIENT_ID (Google OAuth Web Client ID)
+# - GOOGLE_CLIENT_SECRET (Google OAuth Web Client Secret)
+# - ADMIN_EMAILS (comma-separated list of authorized administrator email addresses)
+# - ALLOWED_EMAIL_DOMAINS (optional, empty allows personal Gmail + campus Google accounts under in-person verification)

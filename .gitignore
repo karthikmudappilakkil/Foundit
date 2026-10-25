@@ -1,0 +1,57 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+
+# next.js & build
+/.next/
+/out/
+/build
+
+# misc & certificates
+.DS_Store
+*.pem
+*.key
+*.cert
+*.crt
+
+# debug & logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# environment files and secrets (never commit secrets)
+.env
+.env.*
+.env*.local
+!.env.example
+
+# vercel & cloudflare
+.vercel
+.open-next/
+.wrangler/
+wrangler.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local database files & dumps
+*.sqlite
+*.sqlite3
+*.db
+dump/
+
+# private uploads storage (never commit private photos or claim evidence)
+/storage/secure-uploads/*
+!/storage/secure-uploads/.gitkeep
+!/storage/secure-uploads/items/
+/storage/secure-uploads/items/*
+!/storage/secure-uploads/items/.gitkeep
+!/storage/secure-uploads/claims/
+/storage/secure-uploads/claims/*
+!/storage/secure-uploads/claims/.gitkeep

@@ -1,0 +1,35 @@
+# Caddyfile for Foundit Reverse Proxy & Automatic HTTPS
+# Environment variable DOMAIN must be set in the production environment (e.g. DOMAIN=foundit.yourcollege.edu)
+# Falls back to localhost for local testing.
+
+{$DOMAIN:localhost} {
+    # Reverse proxy strictly to the Foundit Next.js container
+    # Security requirement: Storage directory (storage/secure-uploads) is intentionally NOT exposed
+    # as static files. All /api/media/... requests are handled by Next.js, which enforces
+    # strict server-side authentication, claimant verification, and admin authorization.
+    reverse_proxy foundit:3000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Compression for static assets and text responses
+    encode zstd gzip
+
+    # Production HTTP security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
+    # Request logging to stdout for Docker log aggregation
+    log {
+        output stdout
+        format console
+    }
+}

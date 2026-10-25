@@ -1,0 +1,203 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/lib/db/mongodb";
+import { User, UserRole } from "@/models/User";
+import { setSessionCookie } from "@/lib/auth/session";
+import { computeInitials } from "@/lib/utils/format";
+import { getSafeRedirectUrl } from "@/lib/utils/redirect";
+import { getEnv } from "@/lib/env";
+import {
+  OAUTH_FLOW_COOKIE,
+  verifyOAuthFlowToken,
+  exchangeGoogleCode,
+  verifyGoogleIdToken,
+  isConfiguredAdmin,
+  isAllowedEmailDomain,
+  GoogleTokenPayload,
+} from "@/lib/auth/google";
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const code = searchParams.get("code");
+  const state = searchParams.get("state");
+  const error = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+
+  const env = getEnv();
+  const isProduction = env.NODE_ENV === "production";
+
+  // Helper to clear oauth flow cookie on response
+  const clearFlowCookie = (response: NextResponse) => {
+    response.cookies.set(OAUTH_FLOW_COOKIE, "", {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+    return response;
+  };
+
+  // 1. Handle user cancellation or error from Google OAuth dialog
+  if (error) {
+    const target =
+      error === "access_denied"
+        ? "/login?error=access_denied"
+        : `/login?error=${encodeURIComponent(errorDescription || error)}`;
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+
+  // 2. Validate presence of code and state
+  if (!code || !state) {
+    const target = "/login?error=missing_oauth_parameters";
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+
+  // 3. Read and cryptographically verify the OAuth flow state cookie
+  const flowCookie = req.cookies.get(OAUTH_FLOW_COOKIE)?.value;
+  if (!flowCookie) {
+    const target = "/login?error=oauth_session_expired";
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+
+  const flowPayload = await verifyOAuthFlowToken(flowCookie);
+  if (!flowPayload) {
+    const target = "/login?error=invalid_oauth_state";
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+
+  // 4. State validation: strict CSRF check
+  if (flowPayload.state !== state) {
+    const target = "/login?error=oauth_state_mismatch";
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+
+  try {
+    let tokenPayload: GoogleTokenPayload;
+
+    // 5. Code exchange & ID token verification
+    // Support testing mode with mock token if configured in headers or query
+    const mockToken = req.headers.get("x-mock-google-id-token");
+    if (mockToken && env.NODE_ENV !== "production") {
+      tokenPayload = await verifyGoogleIdToken(mockToken, {
+        expectedNonce: flowPayload.nonce,
+        mockSecretKey: env.SESSION_SECRET,
+      });
+    } else {
+      const tokens = await exchangeGoogleCode({
+        code,
+        codeVerifier: flowPayload.codeVerifier,
+      });
+
+      tokenPayload = await verifyGoogleIdToken(tokens.id_token, {
+        expectedNonce: flowPayload.nonce,
+      });
+    }
+
+    // 5.5 Check future institutional email domain restriction (if configured)
+    if (!isAllowedEmailDomain(tokenPayload.email)) {
+      const target = "/login?error=domain_not_allowed";
+      return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+    }
+
+    // 6. Database User Resolution & Safe Identity Mapping
+    await connectToDatabase();
+
+    // Primary lookup by stable, immutable Google subject ID ('sub')
+    let user = await User.findOne({ googleId: tokenPayload.sub });
+
+    if (!user) {
+      // Check if an existing account exists with the same email
+      const existingByEmail = await User.findOne({ email: tokenPayload.email });
+
+      if (existingByEmail) {
+        // Prevent Account Takeover:
+        // Do NOT automatically link accounts based only on matching email addresses.
+        if (existingByEmail.googleId && existingByEmail.googleId !== tokenPayload.sub) {
+          const target = "/login?error=account_conflict";
+          return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+        }
+
+        // Only link existing unlinked accounts if the user is a server-configured admin
+        if (!existingByEmail.googleId && isConfiguredAdmin(tokenPayload.email)) {
+          existingByEmail.googleId = tokenPayload.sub;
+          existingByEmail.authProvider = "google";
+          existingByEmail.role = "admin";
+          await existingByEmail.save();
+          user = existingByEmail;
+        } else {
+          // Reject email-only takeover for ordinary accounts
+          const target = "/login?error=account_unlinked";
+          return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+        }
+      } else {
+        // 7. Create new Google user account:
+        // By default, role is strictly 'student'. Only emails in ADMIN_EMAILS become 'admin'.
+        const role: UserRole = isConfiguredAdmin(tokenPayload.email)
+          ? "admin"
+          : "student";
+
+        const initials = computeInitials(tokenPayload.name);
+
+        try {
+          user = await User.create({
+            googleId: tokenPayload.sub,
+            email: tokenPayload.email,
+            name: tokenPayload.name,
+            role,
+            department: "General",
+            year: role === "admin" ? "Staff" : "1st Year",
+            avatarInitials: initials,
+            authProvider: "google",
+            isProfileComplete: role === "admin", // Students must complete student onboarding
+            enrollmentStatus: "unverified",
+          });
+        } catch (createErr: any) {
+          if (createErr?.code === 11000) {
+            // Concurrent callback resolution: retrieve user created by simultaneous request
+            user = await User.findOne({ googleId: tokenPayload.sub });
+            if (!user) {
+              throw createErr;
+            }
+          } else {
+            throw createErr;
+          }
+        }
+      }
+    } else {
+      // Existing Google user returning:
+      // Enforce role consistency: if email was added to ADMIN_EMAILS, update to admin; otherwise preserve DB role
+      if (isConfiguredAdmin(user.email) && user.role !== "admin") {
+        user.role = "admin";
+        await user.save();
+      }
+    }
+
+    // 8. Issue server-signed HttpOnly application session cookie
+    await setSessionCookie({
+      userId: user._id.toString(),
+      role: user.role,
+      email: user.email,
+    });
+
+    // 9. Redirect destination:
+    // If student has not completed campus onboarding, direct to profile with onboarding banner
+    let destination = getSafeRedirectUrl(flowPayload.returnUrl, "/");
+    if (!user.isProfileComplete && user.role === "student") {
+      destination = "/profile?onboarding=true";
+    }
+
+    const response = NextResponse.redirect(new URL(destination, req.url));
+    return clearFlowCookie(response);
+  } catch (err: any) {
+    let errorCode = "auth_failed";
+    if (err?.message?.includes("expired")) {
+      errorCode = "token_expired";
+    } else if (err?.message?.includes("not verified")) {
+      errorCode = "unverified_email";
+    } else if (err?.message?.includes("nonce")) {
+      errorCode = "invalid_state";
+    }
+    const target = `/login?error=${errorCode}`;
+    return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
+  }
+}

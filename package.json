@@ -1,0 +1,52 @@
+{
+  "name": "foundit",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "seed": "node --env-file=.env.local --import=tsx scripts/seed.ts",
+    "verify": "node --env-file=.env.local --import=tsx scripts/verify-invariants.ts",
+    "test:phase4": "node --env-file=.env.local --import=tsx scripts/test-phase4.ts",
+    "test:acceptance": "node --env-file=.env.local --import=tsx scripts/test-acceptance-review.ts",
+    "test:phase5": "node --env-file=.env.local --import=tsx scripts/test-phase5.ts",
+    "test:phase6": "node --env-file=.env.local --import=tsx scripts/test-phase6.ts",
+    "test:phase7": "node --env-file=.env.local --import=tsx scripts/test-phase7.ts",
+    "test:google-auth": "node --env-file=.env.local --import=tsx scripts/test-google-auth.ts",
+    "test:audit": "node --env-file=.env.local --import=tsx scripts/test-duplicate-audit.ts",
+    "verify:deployment": "node --import=tsx scripts/verify-deployment-env.ts",
+    "test:deployment": "node --import=tsx scripts/test-deployment-validation.ts",
+    "verify:database": "node --import=tsx scripts/verify-deployment-db.ts",
+    "test:db": "node --import=tsx scripts/test-db-validation.ts",
+    "test:storage": "node --import=tsx scripts/test-storage-provider.ts",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview:worker": "opennextjs-cloudflare build && wrangler dev",
+    "deploy:worker": "opennextjs-cloudflare build && wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "^5.9.6",
+    "lucide-react": "^0.453.0",
+    "mongoose": "^8.7.2",
+    "next": "^14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "^1.15.1",
+    "@types/node": "^20.17.0",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.15",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3",
+    "wrangler": "^4.86.0"
+  }
+}
