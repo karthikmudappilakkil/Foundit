@@ -54,25 +54,50 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   // In Cloudflare Workers / production edge, TCP sockets cannot be shared across different
   // incoming HTTP requests. If a new request arrives, any connection from a previous request
   // must be disconnected before opening a fresh socket in the current request context.
-  if (currentRequestId && cached?.requestId && cached.requestId !== currentRequestId) {
+  // Using close(true) force-terminates dead sockets in ~1ms without hanging on network drains.
+  if (isProduction && currentRequestId && cached?.requestId && cached.requestId !== currentRequestId) {
     if (mongoose.connection?.readyState !== 0) {
       try {
-        await mongoose.disconnect();
+        await Promise.race([
+          mongoose.connection.close(true),
+          new Promise((resolve) => setTimeout(resolve, 500)),
+        ]);
       } catch {
         // Disconnect error ignored; will reconnect fresh
       }
     }
+    // Reset Mongoose internal force-close state flags so subsequent connect() and model queries succeed
+    (mongoose.connection as any).$wasForceClosed = false;
+    (mongoose.connection as any)._closeCalled = false;
+    (mongoose.connection as any)._destroyCalled = false;
+
     cached.conn = null;
     cached.promise = null;
     cached.requestId = null;
   }
 
-  // Reuse existing connection within the SAME request (or outside request context in dev/scripts)
+  // 1. If connection is already established and ready (readyState === 1), reuse immediately
   if (cached?.conn && cached.conn.connection?.readyState === 1) {
     return cached.conn;
   }
 
-  if (!cached?.promise) {
+  // 2. If a connection attempt is currently in flight (readyState === 2), await existing promise
+  if (cached?.promise && (mongoose.connection?.readyState === 2 || cached.conn?.connection?.readyState === 2)) {
+    try {
+      cached.conn = await cached.promise;
+      return cached.conn;
+    } catch {
+      cached.promise = null;
+      cached.conn = null;
+    }
+  }
+
+  // 3. Initiate fresh connection if disconnected or never connected
+  if (!cached?.promise || mongoose.connection?.readyState === 0) {
+    (mongoose.connection as any).$wasForceClosed = false;
+    (mongoose.connection as any)._closeCalled = false;
+    (mongoose.connection as any)._destroyCalled = false;
+
     const opts = getMongooseConnectionOptions(isProduction);
 
     cached!.promise = mongoose.connect(env.MONGODB_URI, opts).then((m) => {

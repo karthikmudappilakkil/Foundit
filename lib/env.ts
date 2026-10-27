@@ -25,16 +25,16 @@ export function getEnv(): Env {
       : true;
 
   const result = envSchema.safeParse({
-    MONGODB_URI: process.env.MONGODB_URI,
-    SESSION_SECRET: process.env.SESSION_SECRET,
-    SECURE_STORAGE_PATH: process.env.SECURE_STORAGE_PATH,
+    MONGODB_URI: process.env.MONGODB_URI?.trim(),
+    SESSION_SECRET: process.env.SESSION_SECRET?.trim(),
+    SECURE_STORAGE_PATH: process.env.SECURE_STORAGE_PATH?.trim(),
     NODE_ENV: process.env.NODE_ENV,
-    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "",
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || "",
-    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    ADMIN_EMAILS: process.env.ADMIN_EMAILS || "admin@college.ac.in",
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET?.trim() || "",
+    NEXT_PUBLIC_APP_URL: (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").trim().replace(/\/+$/, ""),
+    ADMIN_EMAILS: process.env.ADMIN_EMAILS?.trim() || "admin@college.ac.in",
     ENABLE_DEMO_AUTH: enableDemoAuth,
-    ALLOWED_EMAIL_DOMAINS: process.env.ALLOWED_EMAIL_DOMAINS || "",
+    ALLOWED_EMAIL_DOMAINS: process.env.ALLOWED_EMAIL_DOMAINS?.trim() || "",
   });
 
   if (!result.success) {

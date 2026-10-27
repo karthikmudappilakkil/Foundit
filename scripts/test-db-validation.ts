@@ -326,9 +326,17 @@ async function runTests() {
     assert(devOpts.autoIndex === true, "autoIndex is enabled in development");
     assert(devOpts.maxPoolSize === 10, "maxPoolSize is 10 in development");
 
-    // Test graceful query fallback on failure
-    const items = await getRecentlyFoundItems(4);
-    assert(Array.isArray(items), "getRecentlyFoundItems returns array on database error");
+    // Test error propagation: genuine database failures must not be swallowed with fake empty arrays
+    let getRecentlyFoundItemsFailed = false;
+    try {
+      await getRecentlyFoundItems(4);
+    } catch {
+      getRecentlyFoundItemsFailed = true;
+    }
+    assert(
+      getRecentlyFoundItemsFailed,
+      "getRecentlyFoundItems propagates database errors to error boundary instead of returning fake empty array"
+    );
 
     const user = await getCurrentUser();
     assert(user === null, "getCurrentUser returns null on database error without throwing");

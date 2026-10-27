@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { Notification } from "@/models/Notification";
+import { safeToIsoString } from "@/lib/data/items";
 
 /**
  * GET /api/notifications - List notifications for the authenticated user (IDOR scoped)
@@ -19,13 +21,17 @@ export async function GET() {
     await connectToDatabase();
 
     // IDOR Protection: Query strictly isolated by authenticated user ID
-    const notifications = await Notification.find({ userId: session.userId })
+    const targetUserId = mongoose.Types.ObjectId.isValid(session.userId)
+      ? new mongoose.Types.ObjectId(session.userId)
+      : session.userId;
+
+    const notifications = await Notification.find({ userId: targetUserId })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
 
     const unreadCount = await Notification.countDocuments({
-      userId: session.userId,
+      userId: targetUserId,
       isRead: false,
     });
 
@@ -35,7 +41,7 @@ export async function GET() {
       message: n.message,
       link: n.link || "",
       isRead: Boolean(n.isRead),
-      createdAt: n.createdAt.toISOString(),
+      createdAt: safeToIsoString(n.createdAt),
     }));
 
     return NextResponse.json({

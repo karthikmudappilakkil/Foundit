@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { getEnv } from "@/lib/env";
 import { UserRole } from "@/models/User";
 
-const COOKIE_NAME = "foundit_session";
+export const COOKIE_NAME = "foundit_session";
 
 export interface SessionPayload {
   userId: string;
@@ -33,20 +33,35 @@ export async function createSessionToken(payload: SessionPayload): Promise<strin
 }
 
 /**
- * Sets the signed session token as an HttpOnly, secure cookie
+ * Sets the signed session token as an HttpOnly, secure cookie on both
+ * next/headers cookies() and the optional NextResponse instance (for redirect / edge route handlers).
  */
-export async function setSessionCookie(payload: SessionPayload): Promise<void> {
+export async function setSessionCookie(
+  payload: SessionPayload,
+  response?: any
+): Promise<string> {
   const token = await createSessionToken(payload);
-  const cookieStore = cookies();
   const isProduction = process.env.NODE_ENV === "production";
-
-  cookieStore.set(COOKIE_NAME, token, {
+  const cookieOptions = {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     maxAge: 7 * 24 * 60 * 60, // 7 days
-  });
+  };
+
+  try {
+    const cookieStore = cookies();
+    cookieStore.set(COOKIE_NAME, token, cookieOptions);
+  } catch {
+    // Outside server action / request context
+  }
+
+  if (response?.cookies?.set) {
+    response.cookies.set(COOKIE_NAME, token, cookieOptions);
+  }
+
+  return token;
 }
 
 /**
@@ -81,19 +96,27 @@ export async function getSession(): Promise<SessionPayload | null> {
 }
 
 /**
- * Clears the session cookie safely across all environments
+ * Clears the session cookie safely across all environments and attached NextResponse
  */
-export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = cookies();
+export async function clearSessionCookie(response?: any): Promise<void> {
   const isProduction = process.env.NODE_ENV === "production";
-
-  cookieStore.set(COOKIE_NAME, "", {
+  const clearOptions = {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     maxAge: 0,
-  });
+  };
 
-  cookieStore.delete(COOKIE_NAME);
+  try {
+    const cookieStore = cookies();
+    cookieStore.set(COOKIE_NAME, "", clearOptions);
+    cookieStore.delete(COOKIE_NAME);
+  } catch {
+    // Outside server action / request context
+  }
+
+  if (response?.cookies?.set) {
+    response.cookies.set(COOKIE_NAME, "", clearOptions);
+  }
 }

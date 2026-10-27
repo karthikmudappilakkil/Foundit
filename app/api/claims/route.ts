@@ -5,8 +5,10 @@ import { Item } from "@/models/Item";
 import { Claim } from "@/models/Claim";
 import { User } from "@/models/User";
 import { Notification } from "@/models/Notification";
+import mongoose from "mongoose";
 import { submitClaimSchema } from "@/lib/validation/schemas";
 import { saveSecureUpload, deleteSecureUpload } from "@/lib/storage/upload";
+import { safeToIsoString } from "@/lib/data/items";
 
 export async function POST(req: NextRequest) {
   let evidencePhotoStorageKey: string | null = null;
@@ -249,7 +251,7 @@ export async function GET() {
     const query =
       session.role === "admin"
         ? {}
-        : { claimantId: session.userId };
+        : { claimantId: new mongoose.Types.ObjectId(session.userId) };
 
     const claims = await Claim.find(query)
       .populate("itemId", "name category location type status")
@@ -266,7 +268,7 @@ export async function GET() {
       status: c.status,
       lossDateLocation: c.lossDateLocation,
       hasEvidencePhoto: !!c.evidencePhotoStorageKey,
-      createdAt: c.createdAt.toISOString(),
+      createdAt: safeToIsoString(c.createdAt),
     }));
 
     return NextResponse.json({

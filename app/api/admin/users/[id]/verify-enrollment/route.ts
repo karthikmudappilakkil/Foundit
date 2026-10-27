@@ -63,10 +63,10 @@ export async function POST(
     try {
       await Notification.create({
         userId: targetUser._id,
-        type: "claim_decision",
         title: "Enrollment Verified",
         message: "Your physical college ID was verified at Room 102. Full student privileges (reporting lost/found items and claiming) are now unlocked.",
-        read: false,
+        link: "/profile",
+        isRead: false,
       });
     } catch (notifErr) {
       console.warn("Failed to create verification notification:", notifErr);

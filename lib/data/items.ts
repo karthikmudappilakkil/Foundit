@@ -17,6 +17,12 @@ export interface SerializedItem {
   reportedById?: string;
 }
 
+export function safeToIsoString(d: any): string {
+  if (!d) return new Date().toISOString();
+  const date = d instanceof Date ? d : new Date(d);
+  return isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+}
+
 /**
  * Sanitizes an item document to strictly guarantee that no private storage keys
  * or secret verification data are exposed to students or client responses.
@@ -29,10 +35,10 @@ function sanitizeItem(item: any): SerializedItem {
     category: item.category,
     description: item.description,
     location: item.location,
-    itemDate: new Date(item.itemDate).toISOString(),
+    itemDate: safeToIsoString(item.itemDate),
     status: item.status,
     relativeTime: formatRelativeTime(item.itemDate || item.createdAt),
-    createdAt: new Date(item.createdAt).toISOString(),
+    createdAt: safeToIsoString(item.createdAt),
     reportedById: item.reportedBy ? item.reportedBy.toString() : undefined,
   };
 }
@@ -40,27 +46,21 @@ function sanitizeItem(item: any): SerializedItem {
 /**
  * Retrieves the most recently reported found items for the Home feed.
  * Strictly filters by type: 'found' and status: 'active'.
+ * Never hides database failures with fabricated empty data.
  */
 export async function getRecentlyFoundItems(limit = 4): Promise<SerializedItem[]> {
-  try {
-    await connectToDatabase();
+  await connectToDatabase();
 
-    const items = await Item.find({
-      type: "found",
-      status: "active",
-    })
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .maxTimeMS(4000)
-      .lean();
+  const items = await Item.find({
+    type: "found",
+    status: "active",
+  })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .maxTimeMS(4000)
+    .lean();
 
-    return items.map(sanitizeItem);
-  } catch (err: any) {
-    // Graceful fallback for serverless edge rendering:
-    // Log sanitized error without leaking connection credentials, and return empty feed
-    console.error("Failed to fetch recently found items for homepage:", err?.message || "Database query failed");
-    return [];
-  }
+  return items.map(sanitizeItem);
 }
 
 export interface BrowseFilters {

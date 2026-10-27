@@ -1,8 +1,15 @@
 import crypto from "crypto";
-import { SignJWT, jwtVerify, createRemoteJWKSet } from "jose";
+import {
+  SignJWT,
+  jwtVerify,
+  createLocalJWKSet,
+  decodeProtectedHeader,
+  type JSONWebKeySet,
+} from "jose";
 import { getEnv } from "@/lib/env";
 
 export const OAUTH_FLOW_COOKIE = "foundit_oauth_flow";
+export const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 
 export interface OAuthFlowPayload {
   state: string;
@@ -120,15 +127,15 @@ export async function exchangeGoogleCode(params: {
   codeVerifier: string;
 }): Promise<{ id_token: string; access_token: string }> {
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXT_PUBLIC_APP_URL } = getEnv();
-  const redirectUri = `${NEXT_PUBLIC_APP_URL}/api/auth/google/callback`;
+  const redirectUri = `${NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/api/auth/google/callback`;
 
   const body = new URLSearchParams({
-    code: params.code,
-    client_id: GOOGLE_CLIENT_ID,
-    client_secret: GOOGLE_CLIENT_SECRET,
+    code: params.code.trim(),
+    client_id: GOOGLE_CLIENT_ID.trim(),
+    client_secret: GOOGLE_CLIENT_SECRET.trim(),
     redirect_uri: redirectUri,
     grant_type: "authorization_code",
-    code_verifier: params.codeVerifier,
+    code_verifier: params.codeVerifier.trim(),
   });
 
   const response = await fetch("https://oauth2.googleapis.com/token", {
@@ -145,16 +152,129 @@ export async function exchangeGoogleCode(params: {
   return response.json();
 }
 
-// Remote Google JWKS cache for production token verification
-const googleJWKS = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/oauth2/v3/certs")
-);
+interface CachedJWKS {
+  jwks: JSONWebKeySet;
+  expiresAt: number;
+}
+
+let cachedGoogleJWKS: CachedJWKS | null = null;
+
+/**
+ * Resets the in-memory JWKS cache (primarily for tests).
+ */
+export function resetGoogleJWKSCache(): void {
+  cachedGoogleJWKS = null;
+}
+
+/**
+ * Parses Cache-Control header max-age in seconds. Defaults to 3600 (1h) if not present.
+ */
+function parseMaxAge(cacheControlHeader: string | null): number {
+  if (!cacheControlHeader) return 3600;
+  const match = cacheControlHeader.match(/max-age=(\d+)/i);
+  if (!match) return 3600;
+  const seconds = parseInt(match[1], 10);
+  if (isNaN(seconds) || seconds <= 0) return 3600;
+  // Clamp between 5 minutes and 24 hours
+  return Math.max(300, Math.min(seconds, 86400));
+}
+
+/**
+ * Fetches Google's public JWKS using web standard fetch() with timeout.
+ * Cloudflare Workers natively supports fetch() and does not implement Node's https.get.
+ */
+export async function fetchGoogleJWKS(options?: {
+  timeoutMs?: number;
+  jwksUrl?: string;
+  fetchFn?: typeof fetch;
+}): Promise<JSONWebKeySet> {
+  const timeoutMs = options?.timeoutMs ?? 5000;
+  const url = options?.jwksUrl ?? GOOGLE_JWKS_URL;
+  const customFetch = options?.fetchFn ?? globalThis.fetch;
+
+  let response: Response;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    response = await customFetch(url, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    throw new Error(
+      `Failed to fetch Google JWKS: ${
+        err?.name === "AbortError" ? "network timeout" : err?.message || String(err)
+      }`
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Google JWKS: HTTP ${response.status} ${response.statusText}`);
+  }
+
+  const data = (await response.json()) as JSONWebKeySet;
+  if (!data || !Array.isArray(data.keys) || data.keys.length === 0) {
+    throw new Error("Invalid Google JWKS response: missing or empty 'keys' array");
+  }
+
+  const maxAgeSeconds = parseMaxAge(response.headers.get("cache-control"));
+  cachedGoogleJWKS = {
+    jwks: data,
+    expiresAt: Date.now() + maxAgeSeconds * 1000,
+  };
+
+  return data;
+}
+
+/**
+ * Retrieves Google's public JWKS, using the cached key set if still valid
+ * and if the requested key ID (kid) is present. If the kid is unknown or the
+ * cache is expired, triggers a fresh fetch to support key rotation.
+ */
+export async function getGoogleJWKS(
+  kid?: string,
+  options?: {
+    timeoutMs?: number;
+    jwksUrl?: string;
+    jwksOverride?: JSONWebKeySet;
+    fetchFn?: typeof fetch;
+  }
+): Promise<JSONWebKeySet> {
+  if (options?.jwksOverride) {
+    return options.jwksOverride;
+  }
+
+  const now = Date.now();
+  const isCacheValid = cachedGoogleJWKS !== null && cachedGoogleJWKS.expiresAt > now;
+  const hasMatchingKid =
+    isCacheValid && (!kid || cachedGoogleJWKS!.jwks.keys.some((k: any) => k.kid === kid));
+
+  if (hasMatchingKid) {
+    return cachedGoogleJWKS!.jwks;
+  }
+
+  // Cache expired OR key ID not present in cache (key rotation). Fetch fresh JWKS.
+  try {
+    const fresh = await fetchGoogleJWKS(options);
+    return fresh;
+  } catch (fetchErr) {
+    // If network fetch fails, but we have a cached set containing the kid, fall back to it
+    if (cachedGoogleJWKS && kid && cachedGoogleJWKS.jwks.keys.some((k: any) => k.kid === kid)) {
+      return cachedGoogleJWKS.jwks;
+    }
+    throw fetchErr;
+  }
+}
 
 export interface VerifyIdTokenOptions {
   expectedNonce?: string;
   expectedAudience?: string;
   expectedClientId?: string;
   mockSecretKey?: string; // For deterministic offline testing
+  jwksOverride?: JSONWebKeySet; // For deterministic offline testing with JWKS fixtures
+  jwksFetchFn?: typeof fetch; // Custom fetch fn for testing or custom timeouts
 }
 
 /**
@@ -191,8 +311,34 @@ export async function verifyGoogleIdToken(
     const { payload } = await jwtVerify(idToken, key);
     verifiedPayload = payload;
   } else {
-    // Production RS256 signature verification against Google's public certs
-    const { payload } = await jwtVerify(idToken, googleJWKS);
+    // 1. Decode protected header without verifying yet to inspect algorithm and key ID
+    const header = decodeProtectedHeader(idToken);
+
+    // Google ID tokens are strictly signed with RS256
+    if (header.alg !== "RS256") {
+      throw new Error(`Unsupported ID token algorithm: expected 'RS256', got '${header.alg}'`);
+    }
+
+    if (!header.kid) {
+      throw new Error("Missing 'kid' (key ID) header in Google ID token");
+    }
+
+    // 2. Fetch or retrieve cached Google JWKS (handles key rotation and Cloudflare fetch)
+    const jwks = await getGoogleJWKS(header.kid, {
+      jwksOverride: options.jwksOverride,
+      fetchFn: options.jwksFetchFn,
+    });
+
+    const keyExists = jwks.keys.some((k: any) => k.kid === header.kid);
+    if (!keyExists) {
+      throw new Error(`Google JWKS does not contain matching key for kid: '${header.kid}'`);
+    }
+
+    // 3. Cryptographically verify signature using Web Crypto subtle via createLocalJWKSet
+    const localJWKS = createLocalJWKSet(jwks);
+    const { payload } = await jwtVerify(idToken, localJWKS, {
+      algorithms: ["RS256"],
+    });
     verifiedPayload = payload;
   }
 

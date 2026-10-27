@@ -21,11 +21,20 @@ export default async function HomePage() {
       <TopAppBar
         variant="brand"
         actions={
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            {currentUser?.role === "admin" && (
+              <Link
+                href="/admin"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+                title="Campus Security Admin Dashboard"
+              >
+                <span>Admin</span>
+              </Link>
+            )}
             <Link
-              href="/login"
+              href={currentUser ? "/profile" : "/login"}
               className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mr-1"
-              title="Switch user session"
+              title={currentUser ? "View student profile" : "Sign in to Foundit"}
             >
               <UserCircle className="w-3.5 h-3.5 text-slate-600" />
               <span>{currentUser ? currentUser.name.split(" ")[0] : "Sign In"}</span>

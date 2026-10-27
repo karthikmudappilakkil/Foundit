@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { clearSessionCookie } from "@/lib/auth/session";
 
 export async function POST() {
-  await clearSessionCookie();
-  return NextResponse.json({ success: true, message: "Logged out successfully" });
+  const response = NextResponse.json({ success: true, message: "Logged out successfully" });
+  await clearSessionCookie(response);
+  return response;
 }

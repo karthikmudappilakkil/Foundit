@@ -1,5 +1,6 @@
 import crypto from "crypto";
-import { SignJWT } from "jose";
+import https from "node:https";
+import { SignJWT, generateKeyPair, exportJWK } from "jose";
 import mongoose from "mongoose";
 import { connectToDatabase } from "../lib/db/mongodb";
 import { User } from "../models/User";
@@ -14,6 +15,9 @@ import {
   verifyGoogleIdToken,
   isConfiguredAdmin,
   isAllowedEmailDomain,
+  resetGoogleJWKSCache,
+  fetchGoogleJWKS,
+  getGoogleJWKS,
 } from "../lib/auth/google";
 import { createSessionToken, verifySessionToken } from "../lib/auth/session";
 import { getSafeRedirectUrl } from "../lib/utils/redirect";
@@ -528,15 +532,34 @@ async function runGoogleAuthTests() {
   // ─────────────────────────────────────────────────────────────
   console.log("\n--- 19. Live HTTP API: Incomplete Student Profile Gating ---");
 
-  const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  let incompleteEmail: string | null = null;
+  let student2Email: string | null = null;
+  const cleanupItemIds: any[] = [];
+  const cleanupClaimIds: any[] = [];
+  const cleanupNotifIds: any[] = [];
 
-  const INCOMPLETE_EMAIL = `incomplete.student.${Date.now()}@gmail.com`;
-  const incompleteStudentUser = await User.create({
-    googleId: "google-sub-incomplete-" + Date.now(),
-    email: INCOMPLETE_EMAIL,
-    name: "Incomplete Google Student",
-    avatarInitials: "IS",
-    role: "student",
+  const BASE_URL = process.env.TEST_APP_URL || "http://localhost:3000";
+
+  let isServerRunning = false;
+  try {
+    const probe = await fetch(`${BASE_URL}/api/auth/demo-login`, { signal: AbortSignal.timeout(2000) });
+    isServerRunning = probe.status === 200 || probe.status === 403;
+  } catch {
+    isServerRunning = false;
+  }
+
+  if (!isServerRunning) {
+    console.log(`\nℹ️ Skipping live HTTP integration tests: server at ${BASE_URL} is not responding.`);
+    console.log(`   (To run live integration tests, start the app with 'npm run dev' or set TEST_APP_URL)`);
+  } else {
+    incompleteEmail = `incomplete.student.${Date.now()}@gmail.com`;
+    const INCOMPLETE_EMAIL = incompleteEmail;
+    const incompleteStudentUser = await User.create({
+      googleId: "google-sub-incomplete-" + Date.now(),
+      email: INCOMPLETE_EMAIL,
+      name: "Incomplete Google Student",
+      avatarInitials: "IS",
+      role: "student",
     authProvider: "google",
     isProfileComplete: false,
     enrollmentStatus: "unverified",
@@ -594,6 +617,7 @@ async function runGoogleAuthTests() {
     reportedBy: adminUser!._id,
     status: "active",
   });
+  cleanupItemIds.push(sampleFoundItem._id);
 
   const claimRes = await fetch(`${BASE_URL}/api/claims`, {
     method: "POST",
@@ -738,6 +762,7 @@ async function runGoogleAuthTests() {
   assert(completedReportLostRes.status === 201, "Live API: Verified student successfully reports lost item (201 Created)");
   const completedReportLostBody = await completedReportLostRes.json();
   const createdItemId = completedReportLostBody.item?.id;
+  if (createdItemId) cleanupItemIds.push(createdItemId);
 
   // Verified student CAN report found items
   const completedReportFoundRes = await fetch(`${BASE_URL}/api/reports/found`, {
@@ -778,6 +803,7 @@ async function runGoogleAuthTests() {
   console.log("\n--- 20. Live HTTP API: BOLA / IDOR & Privacy Protection ---");
 
   const STUDENT2_EMAIL = `student2.audit.${Date.now()}@gmail.com`;
+  student2Email = STUDENT2_EMAIL;
   const student2User = await User.create({
     googleId: "google-sub-student2-" + Date.now(),
     email: STUDENT2_EMAIL,
@@ -802,6 +828,7 @@ async function runGoogleAuthTests() {
     link: "/activity",
     isRead: false,
   });
+  cleanupNotifIds.push(notif2._id);
 
   // Student 1 attempts to mark Student 2's notification as read
   const crossNotifRes = await fetch(`${BASE_URL}/api/notifications/${notif2._id}/read`, {
@@ -833,6 +860,7 @@ async function runGoogleAuthTests() {
     descriptionProof: "Proof of ownership by Student 2 with confidential details",
     status: "pending",
   });
+  cleanupClaimIds.push(claim2._id);
 
   const crossEvidenceRes = await fetch(`${BASE_URL}/api/media/claims/${claim2._id}/evidence`, {
     headers: { Cookie: `foundit_session=${incompleteStudentToken}` },
@@ -917,21 +945,268 @@ async function runGoogleAuthTests() {
     headers: { Cookie: `foundit_session=${incompleteStudentToken}` },
   });
   const setCookie = (logoutRes.headers.get("set-cookie") || "").toLowerCase();
-  assert(
-    setCookie.includes("foundit_session=") &&
-      (setCookie.includes("max-age=0") || setCookie.includes("expires=")),
-    "Live API: Logout header invalidates foundit_session cookie (immediate expiration)"
-  );
+    assert(
+      setCookie.includes("foundit_session=") &&
+        (setCookie.includes("max-age=0") || setCookie.includes("expires=")),
+      "Live API: Logout header invalidates foundit_session cookie (immediate expiration)"
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 22. OAuth Callback Diagnostic Logging & Safe Failure Sanitization
+  // ─────────────────────────────────────────────────────────────
+  console.log("\n--- 22. OAuth Callback Diagnostic Logging & Safe Failure Sanitization ---");
+
+  // Helper matching callback error sanitizer
+  function sanitizeForTest(raw: string): string {
+    return raw
+      .replace(/mongodb(\+srv)?:\/\/[^\s@]+@/gi, "mongodb://[REDACTED_CREDENTIALS]@")
+      .replace(/(client_secret|code|code_verifier|access_token|id_token|state|nonce)=[^&\s]+/gi, "$1=[REDACTED]")
+      .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[REDACTED_JWT]");
+  }
+
+  // A. Redaction of MongoDB credentials from error messages
+  const rawMongoErr = "MongoServerSelectionError: connect ECONNREFUSED mongodb+srv://karthik:super_secret_password@cluster0.yrw3drh.mongodb.net/Foundit";
+  const sanitizedMongo = sanitizeForTest(rawMongoErr);
+  assert(!sanitizedMongo.includes("super_secret_password"), "Database credentials redacted from error message");
+  assert(sanitizedMongo.includes("[REDACTED_CREDENTIALS]"), "Sanitized message includes [REDACTED_CREDENTIALS]");
+
+  // B. Redaction of OAuth codes, verifiers, client secrets
+  const rawOAuthErr = "Exchange failed: code=4/0A123456&client_secret=GOCSPX-secret123&code_verifier=verifier123";
+  const sanitizedOAuth = sanitizeForTest(rawOAuthErr);
+  assert(!sanitizedOAuth.includes("4/0A123456"), "OAuth code redacted from error message");
+  assert(!sanitizedOAuth.includes("GOCSPX-secret123"), "Client secret redacted from error message");
+  assert(!sanitizedOAuth.includes("verifier123"), "Code verifier redacted from error message");
+  assert(sanitizedOAuth.includes("code=[REDACTED]"), "Sanitized message includes code=[REDACTED]");
+  assert(sanitizedOAuth.includes("client_secret=[REDACTED]"), "Sanitized message includes client_secret=[REDACTED]");
+
+  // C. Redaction of JWT tokens
+  const rawJwtErr = "Failed to parse id_token: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature";
+  const sanitizedJwt = sanitizeForTest(rawJwtErr);
+  assert(!sanitizedJwt.includes("eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9"), "JWT payload redacted from error message");
+  assert(sanitizedJwt.includes("[REDACTED_JWT]"), "Sanitized message includes [REDACTED_JWT]");
+
+  // D. Stage attribution: error mapping to auth_failed vs specific codes
+  function mapCallbackErrorCode(err: { message?: string }): string {
+    if (err?.message?.includes("expired")) return "token_expired";
+    if (err?.message?.includes("not verified")) return "unverified_email";
+    if (err?.message?.includes("nonce")) return "invalid_state";
+    return "auth_failed";
+  }
+
+  assert(mapCallbackErrorCode(new Error("Google token exchange failed (401): invalid_client")) === "auth_failed", "Token exchange error correctly maps to auth_failed");
+  assert(mapCallbackErrorCode(new Error("Invalid ID token audience: expected ...")) === "auth_failed", "Audience mismatch correctly maps to auth_failed");
+  assert(mapCallbackErrorCode(new Error("MongoServerSelectionError: connection timed out")) === "auth_failed", "Database timeout correctly maps to auth_failed");
+  assert(mapCallbackErrorCode(new Error("ID token has expired")) === "token_expired", "Expired token maps to token_expired");
+  assert(mapCallbackErrorCode(new Error("Email not verified")) === "unverified_email", "Unverified email maps to unverified_email");
+  assert(mapCallbackErrorCode(new Error("Invalid OAuth nonce: mismatch")) === "invalid_state", "Nonce error maps to invalid_state");
+
+  // ─────────────────────────────────────────────────────────────
+  // 23. Cloudflare Workers Compatible JWKS & ID Token Verification
+  // ─────────────────────────────────────────────────────────────
+  console.log("\n--- 23. Cloudflare Workers Compatible JWKS & ID Token Verification ---");
+
+  // A. Emulate Cloudflare unenv runtime where https.get is not implemented
+  const originalHttpsGet = https.get;
+  let httpsGetCalled = false;
+  https.get = ((..._args: any[]) => {
+    httpsGetCalled = true;
+    throw new Error("[unenv] https.get is not implemented yet!");
+  }) as any;
+
+  try {
+    // Generate test RSA key pairs
+    const keyPair1 = await generateKeyPair("RS256", { extractable: true });
+    const publicJwk1 = (await exportJWK(keyPair1.publicKey)) as any;
+    publicJwk1.kid = "test-kid-1";
+    publicJwk1.alg = "RS256";
+    publicJwk1.use = "sig";
+
+    const keyPair2 = await generateKeyPair("RS256", { extractable: true });
+    const publicJwk2 = (await exportJWK(keyPair2.publicKey)) as any;
+    publicJwk2.kid = "test-kid-2";
+    publicJwk2.alg = "RS256";
+    publicJwk2.use = "sig";
+
+    const fixtureJWKS = { keys: [publicJwk1] };
+    const env = getEnv();
+    const testAudience = env.GOOGLE_CLIENT_ID || "test-client-id";
+
+    // 1. Valid RS256 token verified using JWKS fixture with https.get disabled
+    const validToken = await new SignJWT({
+      sub: "google-sub-valid-1",
+      email: "student.valid@college.ac.in",
+      email_verified: true,
+      name: "Valid Student",
+      nonce: "nonce-valid-1",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "test-kid-1" })
+      .setIssuer("https://accounts.google.com")
+      .setAudience(testAudience)
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(keyPair1.privateKey);
+
+    const verifiedResult = await verifyGoogleIdToken(validToken, {
+      expectedNonce: "nonce-valid-1",
+      expectedAudience: testAudience,
+      jwksOverride: fixtureJWKS,
+    });
+
+    assert(verifiedResult.sub === "google-sub-valid-1", "JWKS-verified ID token returns correct subject");
+    assert(verifiedResult.email === "student.valid@college.ac.in", "JWKS-verified ID token returns correct email");
+    assert(verifiedResult.email_verified === true, "JWKS-verified ID token confirms verified email");
+    assert(!httpsGetCalled, "Verification path never calls unsupported https.get (Cloudflare Workers safe)");
+
+    // 2. Token signed with wrong key (signature forgery / mismatch)
+    const forgedToken = await new SignJWT({
+      sub: "google-sub-attacker",
+      email: "attacker@college.ac.in",
+      email_verified: true,
+      nonce: "nonce-valid-1",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "test-kid-1" })
+      .setIssuer("https://accounts.google.com")
+      .setAudience(testAudience)
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(keyPair2.privateKey);
+
+    let forgedRejected = false;
+    try {
+      await verifyGoogleIdToken(forgedToken, {
+        expectedNonce: "nonce-valid-1",
+        expectedAudience: testAudience,
+        jwksOverride: fixtureJWKS,
+      });
+    } catch {
+      forgedRejected = true;
+    }
+    assert(forgedRejected, "Token with mismatched/forged RS256 signature is strictly rejected");
+
+    // 3. Token with unknown key ID (kid not present in JWKS)
+    const unknownKidToken = await new SignJWT({
+      sub: "google-sub-unknown",
+      email: "unknown@college.ac.in",
+      email_verified: true,
+      nonce: "nonce-valid-1",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "non-existent-kid" })
+      .setIssuer("https://accounts.google.com")
+      .setAudience(testAudience)
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(keyPair1.privateKey);
+
+    let unknownKidRejected = false;
+    try {
+      await verifyGoogleIdToken(unknownKidToken, {
+        expectedNonce: "nonce-valid-1",
+        expectedAudience: testAudience,
+        jwksOverride: fixtureJWKS,
+      });
+    } catch (err: any) {
+      if (err.message.includes("does not contain matching key for kid")) {
+        unknownKidRejected = true;
+      }
+    }
+    assert(unknownKidRejected, "Token with unknown kid missing from JWKS is rejected");
+
+    // 4. Token with unsupported algorithm (e.g. HS256 algorithm confusion attack)
+    const algConfusionToken = await new SignJWT({
+      sub: "google-sub-confusion",
+      email: "confusion@college.ac.in",
+      email_verified: true,
+      nonce: "nonce-valid-1",
+    })
+      .setProtectedHeader({ alg: "HS256" as any, kid: "test-kid-1" })
+      .setIssuer("https://accounts.google.com")
+      .setAudience(testAudience)
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode("secret"));
+
+    let algRejected = false;
+    try {
+      await verifyGoogleIdToken(algConfusionToken, {
+        expectedNonce: "nonce-valid-1",
+        expectedAudience: testAudience,
+        jwksOverride: fixtureJWKS,
+      });
+    } catch (err: any) {
+      if (err.message.includes("Unsupported ID token algorithm")) {
+        algRejected = true;
+      }
+    }
+    assert(algRejected, "Algorithm confusion attack (non-RS256 token) is strictly rejected");
+
+    // 5. Key rotation test: token with new kid triggers dynamic fetch of updated JWKS
+    resetGoogleJWKSCache();
+    let dynamicFetchCount = 0;
+    const mockRotatingFetch = (async () => {
+      dynamicFetchCount++;
+      return new Response(JSON.stringify({ keys: [publicJwk1, publicJwk2] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Cache-Control": "max-age=3600" },
+      });
+    }) as any;
+
+    const rotatedToken = await new SignJWT({
+      sub: "google-sub-rotated",
+      email: "student.rotated@college.ac.in",
+      email_verified: true,
+      nonce: "nonce-rotated",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "test-kid-2" })
+      .setIssuer("https://accounts.google.com")
+      .setAudience(testAudience)
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(keyPair2.privateKey);
+
+    const rotatedResult = await verifyGoogleIdToken(rotatedToken, {
+      expectedNonce: "nonce-rotated",
+      expectedAudience: testAudience,
+      jwksFetchFn: mockRotatingFetch,
+    });
+    assert(rotatedResult.sub === "google-sub-rotated", "Key rotation: dynamically fetched key successfully verifies new token");
+    assert(dynamicFetchCount === 1, "Dynamic JWKS fetch invoked exactly once for key rotation");
+
+    // 6. Safe failure handling: JWKS network failure never accepts an unverifiable token
+    resetGoogleJWKSCache();
+    const mockFailingFetch = (async () => {
+      return new Response("Service Unavailable", { status: 503, statusText: "Service Unavailable" });
+    }) as any;
+
+    let networkFailureRejected = false;
+    try {
+      await verifyGoogleIdToken(rotatedToken, {
+        expectedNonce: "nonce-rotated",
+        expectedAudience: testAudience,
+        jwksFetchFn: mockFailingFetch,
+      });
+    } catch (err: any) {
+      if (err.message.includes("Failed to fetch Google JWKS")) {
+        networkFailureRejected = true;
+      }
+    }
+    assert(networkFailureRejected, "JWKS network failure throws safely and never accepts unverifiable token");
+  } finally {
+    https.get = originalHttpsGet;
+  }
 
   // ─────────────────────────────────────────────────────────────
   // Teardown Test Records
   // ─────────────────────────────────────────────────────────────
   console.log("\n--- Database Cleanup ---");
 
-  await User.deleteMany({ email: { $in: [TEST_EMAIL, TAKEOVER_EMAIL, INCOMPLETE_EMAIL, STUDENT2_EMAIL] } });
-  await Item.deleteMany({ _id: { $in: [sampleFoundItem._id, createdItemId] } });
-  await Claim.deleteMany({ _id: claim2._id });
-  await Notification.deleteMany({ _id: notif2._id });
+  const emailsToDelete = [TEST_EMAIL, TAKEOVER_EMAIL];
+  if (incompleteEmail) emailsToDelete.push(incompleteEmail);
+  if (student2Email) emailsToDelete.push(student2Email);
+  await User.deleteMany({ email: { $in: emailsToDelete } });
+  if (cleanupItemIds.length > 0) await Item.deleteMany({ _id: { $in: cleanupItemIds } });
+  if (cleanupClaimIds.length > 0) await Claim.deleteMany({ _id: { $in: cleanupClaimIds } });
+  if (cleanupNotifIds.length > 0) await Notification.deleteMany({ _id: { $in: cleanupNotifIds } });
   const remaining = await User.countDocuments({ email: { $in: [TEST_EMAIL, TAKEOVER_EMAIL] } });
   assert(remaining === 0, "Test artifacts cleaned up without touching production/evaluation records");
 

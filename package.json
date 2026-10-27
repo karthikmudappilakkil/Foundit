@@ -22,6 +22,7 @@
     "verify:database": "node --import=tsx scripts/verify-deployment-db.ts",
     "test:db": "node --import=tsx scripts/test-db-validation.ts",
     "test:storage": "node --import=tsx scripts/test-storage-provider.ts",
+    "test:stability": "node --env-file=.env.local --import=tsx scripts/test-production-stability.ts",
     "build:worker": "opennextjs-cloudflare build",
     "preview:worker": "opennextjs-cloudflare build && wrangler dev",
     "deploy:worker": "opennextjs-cloudflare build && wrangler deploy"

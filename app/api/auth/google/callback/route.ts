@@ -71,6 +71,19 @@ export async function GET(req: NextRequest) {
     return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
   }
 
+  type OAuthCallbackStage =
+    | "token_exchange"
+    | "id_token_verification"
+    | "domain_validation"
+    | "database_connect"
+    | "user_lookup"
+    | "user_provisioning"
+    | "user_update"
+    | "session_creation"
+    | "redirect_dispatch";
+
+  let currentStage: OAuthCallbackStage = "token_exchange";
+
   try {
     let tokenPayload: GoogleTokenPayload;
 
@@ -78,36 +91,42 @@ export async function GET(req: NextRequest) {
     // Support testing mode with mock token if configured in headers or query
     const mockToken = req.headers.get("x-mock-google-id-token");
     if (mockToken && env.NODE_ENV !== "production") {
+      currentStage = "id_token_verification";
       tokenPayload = await verifyGoogleIdToken(mockToken, {
         expectedNonce: flowPayload.nonce,
         mockSecretKey: env.SESSION_SECRET,
       });
     } else {
+      currentStage = "token_exchange";
       const tokens = await exchangeGoogleCode({
         code,
         codeVerifier: flowPayload.codeVerifier,
       });
 
+      currentStage = "id_token_verification";
       tokenPayload = await verifyGoogleIdToken(tokens.id_token, {
         expectedNonce: flowPayload.nonce,
       });
     }
 
     // 5.5 Check future institutional email domain restriction (if configured)
+    currentStage = "domain_validation";
     if (!isAllowedEmailDomain(tokenPayload.email)) {
       const target = "/login?error=domain_not_allowed";
       return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
     }
 
     // 6. Database User Resolution & Safe Identity Mapping
+    currentStage = "database_connect";
     await connectToDatabase();
 
     // Primary lookup by stable, immutable Google subject ID ('sub')
-    let user = await User.findOne({ googleId: tokenPayload.sub });
+    currentStage = "user_lookup";
+    let user = await User.findOne({ googleId: tokenPayload.sub }).maxTimeMS(4000);
 
     if (!user) {
       // Check if an existing account exists with the same email
-      const existingByEmail = await User.findOne({ email: tokenPayload.email });
+      const existingByEmail = await User.findOne({ email: tokenPayload.email }).maxTimeMS(4000);
 
       if (existingByEmail) {
         // Prevent Account Takeover:
@@ -119,6 +138,7 @@ export async function GET(req: NextRequest) {
 
         // Only link existing unlinked accounts if the user is a server-configured admin
         if (!existingByEmail.googleId && isConfiguredAdmin(tokenPayload.email)) {
+          currentStage = "user_update";
           existingByEmail.googleId = tokenPayload.sub;
           existingByEmail.authProvider = "google";
           existingByEmail.role = "admin";
@@ -132,6 +152,7 @@ export async function GET(req: NextRequest) {
       } else {
         // 7. Create new Google user account:
         // By default, role is strictly 'student'. Only emails in ADMIN_EMAILS become 'admin'.
+        currentStage = "user_provisioning";
         const role: UserRole = isConfiguredAdmin(tokenPayload.email)
           ? "admin"
           : "student";
@@ -154,7 +175,7 @@ export async function GET(req: NextRequest) {
         } catch (createErr: any) {
           if (createErr?.code === 11000) {
             // Concurrent callback resolution: retrieve user created by simultaneous request
-            user = await User.findOne({ googleId: tokenPayload.sub });
+            user = await User.findOne({ googleId: tokenPayload.sub }).maxTimeMS(4000);
             if (!user) {
               throw createErr;
             }
@@ -167,26 +188,33 @@ export async function GET(req: NextRequest) {
       // Existing Google user returning:
       // Enforce role consistency: if email was added to ADMIN_EMAILS, update to admin; otherwise preserve DB role
       if (isConfiguredAdmin(user.email) && user.role !== "admin") {
+        currentStage = "user_update";
         user.role = "admin";
         await user.save();
       }
     }
 
-    // 8. Issue server-signed HttpOnly application session cookie
-    await setSessionCookie({
-      userId: user._id.toString(),
-      role: user.role,
-      email: user.email,
-    });
-
-    // 9. Redirect destination:
+    // 8. Redirect destination:
     // If student has not completed campus onboarding, direct to profile with onboarding banner
+    currentStage = "redirect_dispatch";
     let destination = getSafeRedirectUrl(flowPayload.returnUrl, "/");
     if (!user.isProfileComplete && user.role === "student") {
       destination = "/profile?onboarding=true";
     }
 
     const response = NextResponse.redirect(new URL(destination, req.url));
+
+    // 9. Issue server-signed HttpOnly application session cookie attached directly to redirect response
+    currentStage = "session_creation";
+    await setSessionCookie(
+      {
+        userId: user._id.toString(),
+        role: user.role,
+        email: user.email,
+      },
+      response
+    );
+
     return clearFlowCookie(response);
   } catch (err: any) {
     let errorCode = "auth_failed";
@@ -197,6 +225,20 @@ export async function GET(req: NextRequest) {
     } else if (err?.message?.includes("nonce")) {
       errorCode = "invalid_state";
     }
+
+    // Minimal sanitized server-side diagnostic logging:
+    // Strictly redacts any tokens, credentials, state secrets, codes, or cookies.
+    const safeErrorName = err?.name || "Error";
+    const rawMsg = typeof err?.message === "string" ? err.message : String(err || "Unknown error");
+    const safeMessage = rawMsg
+      .replace(/mongodb(\+srv)?:\/\/[^\s@]+@/gi, "mongodb://[REDACTED_CREDENTIALS]@")
+      .replace(/(client_secret|code|code_verifier|access_token|id_token|state|nonce)=[^&\s]+/gi, "$1=[REDACTED]")
+      .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[REDACTED_JWT]");
+
+    console.error(
+      `[Google OAuth Callback] Failure at stage "${currentStage}" (code: ${errorCode}): ${safeErrorName}: ${safeMessage}`
+    );
+
     const target = `/login?error=${errorCode}`;
     return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
   }

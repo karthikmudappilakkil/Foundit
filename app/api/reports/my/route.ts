@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getSession } from "@/lib/auth/session";
+import mongoose from "mongoose";
 import { Item } from "@/models/Item";
 import { formatRelativeTime } from "@/lib/utils/format";
+import { safeToIsoString } from "@/lib/data/items";
 
 export async function GET() {
   try {
@@ -14,9 +16,18 @@ export async function GET() {
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(session.userId)) {
+      return NextResponse.json(
+        { error: "Invalid user session" },
+        { status: 400 }
+      );
+    }
+
     await connectToDatabase();
 
-    const items = await Item.find({ reportedBy: session.userId })
+    const items = await Item.find({
+      reportedBy: new mongoose.Types.ObjectId(session.userId),
+    })
       .sort({ createdAt: -1 })
       .lean();
 
@@ -27,10 +38,10 @@ export async function GET() {
       category: item.category,
       description: item.description,
       location: item.location,
-      itemDate: new Date(item.itemDate).toISOString(),
+      itemDate: safeToIsoString(item.itemDate),
       status: item.status,
       relativeTime: formatRelativeTime(item.itemDate || item.createdAt),
-      createdAt: new Date(item.createdAt).toISOString(),
+      createdAt: safeToIsoString(item.createdAt),
     }));
 
     return NextResponse.json({
