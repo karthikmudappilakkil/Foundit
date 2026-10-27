@@ -15,6 +15,14 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+
     const item = await getItemById(params.id);
 
     if (!item) {
@@ -24,7 +32,6 @@ export async function GET(
       );
     }
 
-    const session = await getSession();
     let claimState = null;
 
     if (session?.userId) {

@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string = string>({
   return (
     <div
       role="tablist"
-      className={`grid w-full bg-slate-100 rounded-xl ${padSize} border border-slate-200/50 ${className}`}
+      className={`grid w-full bg-zinc-100 rounded-xl ${padSize} border border-zinc-200/60 ${className}`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -41,19 +41,19 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             aria-selected={isSelected}
             onClick={() => onChange(option.id)}
-            className={`flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foundit-blue ${btnPad} ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 ${btnPad} ${
               isSelected
-                ? "bg-white text-slate-900 font-semibold shadow-subtle"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-white text-zinc-900 font-semibold shadow-subtle"
+                : "text-zinc-500 hover:text-zinc-800"
             }`}
           >
             <span>{option.label}</span>
             {option.count !== undefined && (
               <span
-                className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
+                className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                   isSelected
-                    ? "bg-blue-100 text-foundit-blue"
-                    : "bg-slate-200 text-slate-600"
+                    ? "bg-[#1A1A1A] text-white"
+                    : "bg-zinc-200 text-zinc-600"
                 }`}
               >
                 {option.count}

@@ -43,20 +43,20 @@ const iconMap: Record<string, LucideIcon> = {
 
 const sizeStyles = {
   sm: {
-    container: "w-9 h-9 rounded-lg",
-    icon: 18,
+    container: "w-8 h-8 rounded-lg",
+    icon: 16,
   },
   md: {
-    container: "w-12 h-12 rounded-xl",
-    icon: 24,
+    container: "w-10 h-10 rounded-xl",
+    icon: 20,
   },
   lg: {
-    container: "w-20 h-20 rounded-2xl",
-    icon: 40,
+    container: "w-16 h-16 rounded-2xl",
+    icon: 32,
   },
   xl: {
-    container: "w-36 h-36 rounded-3xl",
-    icon: 64,
+    container: "w-24 h-24 rounded-2xl",
+    icon: 48,
   },
 };
 
@@ -72,13 +72,13 @@ export const CategoryIcon: React.FC<CategoryIconProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center justify-center bg-slate-100 text-slate-800 transition-colors flex-shrink-0 ${config.container} ${containerClassName}`}
+      className={`inline-flex items-center justify-center bg-zinc-100 text-zinc-700 transition-colors flex-shrink-0 ${config.container} ${containerClassName}`}
       aria-label={`${category} category icon`}
     >
       <IconComponent
         size={config.icon}
-        strokeWidth={1.8}
-        className={`text-slate-700 ${className}`}
+        strokeWidth={1.7}
+        className={`text-zinc-700 ${className}`}
       />
     </div>
   );

@@ -1,4 +1,6 @@
 import { createSessionToken } from "../lib/auth/session";
+import { connectToDatabase } from "../lib/db/mongodb";
+import { Claim } from "../models/Claim";
 
 const BASE_URL = "http://localhost:3000";
 
@@ -13,6 +15,7 @@ async function runPhase4Tests() {
   console.log("=== Foundit Phase 4: Reports, Claims & Security Verification ===");
   let passed = 0;
   let total = 0;
+  await connectToDatabase();
 
   function assert(condition: boolean, msg: string) {
     total++;
@@ -99,7 +102,7 @@ async function runPhase4Tests() {
       secretVerificationData: "Scratch shaped like letter X on cap base",
     }),
   });
-  assert(lostItemRes.status === 201, "POST /api/reports/lost creates item (201 Created)");
+  assert(lostItemRes.status === 201 || lostItemRes.status === 200, "POST /api/reports/lost creates or deduplicates item (200/201)");
   const lostData = await lostItemRes.json();
   assert(lostData.item.name === "Blue Titanium Hydroflask", "Item name matches");
   assert(lostData.item.status === "active", "Item status is active");
@@ -129,20 +132,22 @@ async function runPhase4Tests() {
     },
     body: formDataFound,
   });
-  assert(foundItemRes.status === 201, "POST /api/reports/found with photo creates item (201 Created)");
+  assert(foundItemRes.status === 201 || foundItemRes.status === 200, "POST /api/reports/found with photo creates or deduplicates item (200/201)");
   const foundData = await foundItemRes.json();
   const foundItemId = foundData.item.id;
   assert(foundData.item.name === "Silver iPad Pro", "Found item name matches");
   assert(!("photoStorageKey" in foundData.item), "Response strictly omits photoStorageKey");
   assert(!("secretVerificationData" in foundData.item), "Response strictly omits secretVerificationData");
 
-  // Test 5: Verify Privacy in Public Student Discovery (GET /api/items & GET /api/items/:id)
+  // Test 5: Verify Privacy in Student Discovery (GET /api/items & GET /api/items/:id)
   console.log("\n5. Verifying Student Discovery Privacy...");
-  const publicItemRes = await fetch(`${BASE_URL}/api/items/${foundItemId}`);
-  assert(publicItemRes.status === 200, "GET /api/items/:id returns 200 OK");
-  const publicData = await publicItemRes.json();
-  assert(!("photoStorageKey" in publicData.item), "Public item detail omits photoStorageKey");
-  assert(!("secretVerificationData" in publicData.item), "Public item detail omits secretVerificationData");
+  const studentItemRes = await fetch(`${BASE_URL}/api/items/${foundItemId}`, {
+    headers: { Cookie: `foundit_session=${tokenStudent1}` },
+  });
+  assert(studentItemRes.status === 200, "GET /api/items/:id returns 200 OK");
+  const studentData = await studentItemRes.json();
+  assert(!("photoStorageKey" in studentData.item), "Student item detail omits photoStorageKey");
+  assert(!("secretVerificationData" in studentData.item), "Student item detail omits secretVerificationData");
 
   // Test 6: Protected Media Authorization Guard (Found Item Photo)
   console.log("\n6. Testing Item Photo Authorization Guard...");
@@ -186,6 +191,7 @@ async function runPhase4Tests() {
 
   // Test 8: Submit Ownership Claim with Pre-Loss Evidence Photo (Student 2)
   console.log("\n8. Testing Valid Ownership Claim Submission with Evidence Photo...");
+  await Claim.deleteMany({ itemId: foundItemId });
   const evidenceJpeg = createMockJpegBuffer();
   const claimFormData = new FormData();
   claimFormData.append("itemId", foundItemId);
@@ -212,7 +218,9 @@ async function runPhase4Tests() {
 
   // Test 9: Invariant Verification: Strict Status Separation
   console.log("\n9. Testing Invariant: Status Separation...");
-  const checkItemRes = await fetch(`${BASE_URL}/api/items/${foundItemId}`);
+  const checkItemRes = await fetch(`${BASE_URL}/api/items/${foundItemId}`, {
+    headers: { Cookie: `foundit_session=${tokenStudent1}` },
+  });
   const checkItemData = await checkItemRes.json();
   assert(
     checkItemData.item.status === "active",

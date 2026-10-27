@@ -118,6 +118,7 @@ function AdminDashboardContent() {
   const [activeTab, setActiveTab] = useState<
     "claims" | "items" | "students" | "history"
   >(initialTab as any);
+
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [claims, setClaims] = useState<AdminClaimItem[]>([]);
   const [items, setItems] = useState<AdminCampusItem[]>([]);
@@ -143,7 +144,11 @@ function AdminDashboardContent() {
     try {
       // 1. Fetch Admin Stats
       const statsRes = await fetch("/api/admin/stats");
-      if (statsRes.status === 401 || statsRes.status === 403) {
+      if (statsRes.status === 401) {
+        window.location.href = `/login?returnUrl=${encodeURIComponent("/admin")}`;
+        return;
+      }
+      if (statsRes.status === 403) {
         setIsForbidden(true);
         setIsLoading(false);
         return;
@@ -204,14 +209,15 @@ function AdminDashboardContent() {
             : s
         )
       );
-      // Refresh stats counters
-      const statsRes = await fetch("/api/admin/stats");
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData.stats);
+      if (stats) {
+        setStats({
+          ...stats,
+          unverifiedStudents: Math.max(0, (stats.unverifiedStudents ?? 1) - 1),
+          verifiedStudents: (stats.verifiedStudents ?? 0) + 1,
+        });
       }
-    } catch (err: any) {
-      alert(err?.message || "Network error while verifying enrollment");
+    } catch (err) {
+      alert("Network error completing enrollment verification");
     } finally {
       setVerifyingUserId(null);
     }
@@ -223,27 +229,27 @@ function AdminDashboardContent() {
 
   if (isForbidden) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
         <TopAppBar title="Admin Console" variant="title" />
         <main className="px-5 py-12 flex flex-col items-center justify-center text-center gap-4 flex-1">
-          <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
-            <ShieldAlert className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-2xl bg-zinc-100 text-zinc-900 border border-zinc-200 flex items-center justify-center">
+            <ShieldAlert className="w-7 h-7" />
           </div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Access Restricted
+          <h1 className="text-lg font-bold text-zinc-900">
+            Administrator Access Required
           </h1>
-          <p className="text-sm text-slate-500 max-w-sm">
-            Campus Administrator authorization is required to access the Admin Console, review ownership claims, and manage campus inventory.
+          <p className="text-xs text-zinc-500 max-w-sm leading-relaxed">
+            Campus Administrator authorization is required to access the Admin Console, review ownership claims, and inspect private registry data.
           </p>
           <div className="flex flex-col gap-2 w-full max-w-xs mt-2">
             <Link href="/profile">
               <Button variant="primary" fullWidth size="md">
-                Switch to Admin Persona in Profile
+                View My Profile
               </Button>
             </Link>
             <Link href="/">
-              <Button variant="outline" fullWidth size="md">
-                Back to Home
+              <Button variant="secondary" fullWidth size="md">
+                Return to Dashboard
               </Button>
             </Link>
           </div>
@@ -291,7 +297,7 @@ function AdminDashboardContent() {
   });
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50/50">
+    <div className="flex flex-col min-h-screen bg-zinc-50/50">
       <TopAppBar
         title="Admin Console"
         variant="subpage"
@@ -299,106 +305,99 @@ function AdminDashboardContent() {
         backHref="/profile"
       />
 
-      <main className="px-4 py-4 flex flex-col gap-5 flex-1 pb-24">
+      <main className="px-4 py-4 flex flex-col gap-4 flex-1 pb-24">
         {/* Admin Header Banner */}
-        <section className="bg-slate-900 text-white rounded-3xl p-5 shadow-sm flex flex-col gap-3">
+        <section className="bg-[#1A1A1A] text-white rounded-2xl p-5 shadow-subtle flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400">
-                <ShieldAlert className="w-5 h-5" />
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                Campus Security Portal
-              </span>
-            </div>
-            <span className="text-xs text-slate-400 font-medium">
-              Academic Year 2026
+            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              Campus Security Oversight
+            </span>
+            <span className="text-xs text-zinc-400 font-mono">
+              Admin 102
             </span>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">
-              Lost &amp; Found Oversight
-            </h1>
-            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-              Review ownership proofs, compare secret verification data, inspect original photos, and approve or reject claims.
-            </p>
-          </div>
+          <h1 className="text-lg font-bold text-white tracking-tight">
+            Lost &amp; Found Central Registry
+          </h1>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Review ownership evidence, inspect original item photos, evaluate verification markers, and confirm physical student ID checks.
+          </p>
         </section>
 
         {/* Stats Grid */}
         <section
           aria-label="Admin Operational Overview"
-          className="grid grid-cols-2 gap-3"
+          className="grid grid-cols-2 gap-2.5"
         >
           {/* Card 1: Pending Claims */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-subtle flex flex-col gap-1">
+          <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-subtle flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-zinc-500">
                 Pending Claims
               </span>
-              <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
-                <Clock className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center">
+                <Clock className="w-3.5 h-3.5" />
               </span>
             </div>
-            <span className="text-2xl font-bold text-slate-900 mt-1">
+            <span className="text-xl font-bold text-zinc-900 mt-1">
               {stats?.pendingClaims ?? 0}
             </span>
-            <span className="text-[11px] text-amber-600 font-medium">
-              Requires administrative review
+            <span className="text-[11px] text-zinc-500 font-medium">
+              Awaiting verification
             </span>
           </div>
 
           {/* Card 2: Student Enrollment ID Verification */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-subtle flex flex-col gap-1">
+          <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-subtle flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">
-                ID Check (Room 102)
+              <span className="text-xs font-medium text-zinc-500">
+                ID Checks (Rm 102)
               </span>
-              <span className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
-                <UserCheck className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center">
+                <UserCheck className="w-3.5 h-3.5" />
               </span>
             </div>
-            <span className="text-2xl font-bold text-slate-900 mt-1">
+            <span className="text-xl font-bold text-zinc-900 mt-1">
               {unverifiedStudentsList.length}
             </span>
-            <span className="text-[11px] text-purple-600 font-medium">
-              {verifiedStudentsList.length} verified · in-person check
+            <span className="text-[11px] text-zinc-500 font-medium">
+              {verifiedStudentsList.length} verified
             </span>
           </div>
 
           {/* Card 3: Active Inventory */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-subtle flex flex-col gap-1">
+          <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-subtle flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-zinc-500">
                 Active Items
               </span>
-              <span className="w-7 h-7 rounded-lg bg-blue-100 text-foundit-blue flex items-center justify-center">
-                <Package className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center">
+                <Package className="w-3.5 h-3.5" />
               </span>
             </div>
-            <span className="text-2xl font-bold text-slate-900 mt-1">
+            <span className="text-xl font-bold text-zinc-900 mt-1">
               {stats?.activeItems ?? 0}
             </span>
-            <span className="text-[11px] text-slate-500 font-medium">
+            <span className="text-[11px] text-zinc-500 font-medium">
               {stats?.activeFound ?? 0} found · {stats?.activeLost ?? 0} lost
             </span>
           </div>
 
           {/* Card 4: Resolved Items */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-subtle flex flex-col gap-1">
+          <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-subtle flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-zinc-500">
                 Resolved Items
               </span>
-              <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4" />
+              <span className="w-6 h-6 rounded-lg bg-zinc-100 text-zinc-900 flex items-center justify-center">
+                <CheckCircle2 className="w-3.5 h-3.5" />
               </span>
             </div>
-            <span className="text-2xl font-bold text-slate-900 mt-1">
+            <span className="text-xl font-bold text-zinc-900 mt-1">
               {stats?.resolvedItems ?? 0}
             </span>
-            <span className="text-[11px] text-emerald-600 font-medium">
-              Successfully reunited
+            <span className="text-[11px] text-zinc-500 font-medium">
+              Safely handed over
             </span>
           </div>
         </section>
@@ -407,7 +406,7 @@ function AdminDashboardContent() {
         <section
           role="tablist"
           aria-label="Admin Navigation Tabs"
-          className="flex bg-slate-200/80 p-1 rounded-xl shadow-inner gap-1"
+          className="flex bg-zinc-100 p-1 rounded-xl gap-1 border border-zinc-200"
         >
           <button
             type="button"
@@ -415,15 +414,15 @@ function AdminDashboardContent() {
             aria-selected={activeTab === "claims"}
             onClick={() => setActiveTab("claims")}
             id="admin-tab-claims"
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               activeTab === "claims"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-zinc-900 shadow-subtle border border-zinc-200/60"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
             <span>Claims</span>
             {pendingClaims.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-zinc-900 text-white text-[10px] font-bold">
                 {pendingClaims.length}
               </span>
             )}
@@ -435,14 +434,14 @@ function AdminDashboardContent() {
             aria-selected={activeTab === "items"}
             onClick={() => setActiveTab("items")}
             id="admin-tab-items"
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               activeTab === "items"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-zinc-900 shadow-subtle border border-zinc-200/60"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
-            <span>Items</span>
-            <span className="text-[10px] text-slate-400">
+            <span>Catalog</span>
+            <span className="text-[10px] text-zinc-400">
               ({items.length})
             </span>
           </button>
@@ -453,15 +452,15 @@ function AdminDashboardContent() {
             aria-selected={activeTab === "students"}
             onClick={() => setActiveTab("students")}
             id="admin-tab-students"
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               activeTab === "students"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-zinc-900 shadow-subtle border border-zinc-200/60"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
             <span>Students</span>
             {unverifiedStudentsList.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-zinc-200 text-zinc-800 text-[10px] font-bold">
                 {unverifiedStudentsList.length}
               </span>
             )}
@@ -473,478 +472,275 @@ function AdminDashboardContent() {
             aria-selected={activeTab === "history"}
             onClick={() => setActiveTab("history")}
             id="admin-tab-history"
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1 ${
               activeTab === "history"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-zinc-900 shadow-subtle border border-zinc-200/60"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
             <span>Decisions</span>
-            <span className="text-[10px] text-slate-400">
-              ({historyClaims.length})
-            </span>
           </button>
         </section>
 
-        {/* Tab 1: Pending Claims Queue */}
-        {activeTab === "claims" && (
-          <section
-            aria-labelledby="admin-tab-claims"
-            className="flex flex-col gap-3"
-          >
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin text-foundit-blue" />
-                <span className="text-xs">Loading pending claims...</span>
-              </div>
-            ) : pendingClaims.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-6 text-center gap-3 bg-white rounded-2xl border border-slate-100">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <span className="font-semibold text-slate-900 text-sm">
-                  Queue is clear
-                </span>
-                <p className="text-xs text-slate-500 max-w-xs">
-                  There are currently no unreviewed claims waiting for administrative evaluation.
-                </p>
-              </div>
-            ) : (
-              pendingClaims.map((claim) => (
-                <div
-                  key={claim.id}
-                  className="p-4 bg-white rounded-2xl border border-slate-100 shadow-subtle flex flex-col gap-3 hover:border-slate-200 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center flex-shrink-0">
-                        <CategoryIcon category={claim.item.category} size="md" />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-slate-900 text-sm truncate">
-                          {claim.item.name}
-                        </span>
-                        <span className="text-xs text-slate-500 truncate">
-                          Found at {claim.item.location}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold flex-shrink-0">
-                      Pending Review
-                    </span>
-                  </div>
-
-                  {/* Claimant Info */}
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/70 border border-slate-100 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-foundit-blue text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">
-                        {claim.claimant.avatarInitials}
-                      </div>
-                      <span className="font-semibold text-slate-800 truncate">
-                        {claim.claimant.name}
-                      </span>
-                      <span className="text-slate-400 truncate hidden sm:inline">
-                        ({claim.claimant.department})
-                      </span>
-                    </div>
-                    {claim.hasEvidencePhoto && (
-                      <span className="flex items-center gap-1 text-[11px] text-foundit-blue font-semibold flex-shrink-0">
-                        <ImageIcon className="w-3.5 h-3.5" />
-                        Evidence attached
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Proof Excerpt */}
-                  <div className="text-xs text-slate-600 line-clamp-2 italic bg-white p-2 rounded-lg border border-slate-100">
-                    &ldquo;{claim.descriptionProof}&rdquo;
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                    <span className="text-[11px] text-slate-400">
-                      Submitted on {new Date(claim.createdAt).toLocaleDateString()}
-                    </span>
-                    <Link href={`/admin/claims/${claim.id}`}>
-                      <Button variant="primary" size="sm" className="gap-1 text-xs">
-                        <span>Review Claim</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
-        )}
-
-        {/* Tab 2: Campus Inventory */}
-        {activeTab === "items" && (
-          <section
-            aria-labelledby="admin-tab-items"
-            className="flex flex-col gap-3"
-          >
-            {/* Filter Controls */}
-            <div className="flex flex-col gap-2.5 bg-white p-3 rounded-2xl border border-slate-100 shadow-subtle">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search campus items by name, location..."
-                  value={itemSearchQuery}
-                  onChange={(e) => setItemSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-foundit-blue"
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 overflow-x-auto text-xs">
-                {/* Type pills */}
-                <div className="flex items-center gap-1">
-                  {(["all", "found", "lost"] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setItemTypeFilter(t)}
-                      className={`px-2.5 py-1 rounded-lg font-medium capitalize text-[11px] transition-colors ${
-                        itemTypeFilter === t
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Status pills */}
-                <div className="flex items-center gap-1">
-                  {(["all", "active", "resolved"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setItemStatusFilter(s)}
-                      className={`px-2.5 py-1 rounded-lg font-medium capitalize text-[11px] transition-colors ${
-                        itemStatusFilter === s
-                          ? "bg-foundit-blue text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
+        {/* Content Tabs */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-16 gap-3 text-zinc-400">
+            <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
+            <span className="text-xs">Loading campus registry data...</span>
+          </div>
+        ) : activeTab === "claims" ? (
+          /* Tab: Pending Claims */
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between text-xs text-zinc-500 px-1">
+              <span>{pendingClaims.length} claims awaiting review</span>
             </div>
 
-            {/* Items List */}
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin text-foundit-blue" />
-                <span className="text-xs">Loading items...</span>
-              </div>
-            ) : filteredItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 px-6 text-center gap-2 bg-white rounded-2xl border border-slate-100">
-                <Package className="w-8 h-8 text-slate-300" />
-                <span className="text-sm font-semibold text-slate-700">
-                  No matching items
-                </span>
-                <span className="text-xs text-slate-400">
-                  Try adjusting search or status filters
-                </span>
+            {pendingClaims.length === 0 ? (
+              <div className="p-8 text-center rounded-2xl bg-white border border-zinc-200 text-xs text-zinc-500">
+                No claims pending review. All submissions up to date.
               </div>
             ) : (
-              filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-3.5 bg-white rounded-2xl border border-slate-100 shadow-subtle flex items-center justify-between gap-3 hover:border-slate-200 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center flex-shrink-0">
-                      <CategoryIcon category={item.category} size="md" />
+              <div className="flex flex-col gap-2.5">
+                {pendingClaims.map((claim) => (
+                  <Link
+                    key={claim.id}
+                    href={`/admin/claims/${claim.id}`}
+                    className="p-4 rounded-2xl bg-white border border-zinc-200 shadow-subtle hover:border-zinc-300 transition-all flex flex-col gap-2.5 group"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CategoryIcon category={claim.item.category} size="md" />
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-bold text-zinc-900 truncate group-hover:text-black">
+                            {claim.item.name}
+                          </span>
+                          <span className="text-[11px] text-zinc-500">
+                            Claimed by {claim.claimant.name} ({claim.claimant.email})
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200 flex-shrink-0">
+                        Pending
+                      </span>
                     </div>
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm truncate">
+
+                    <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed bg-zinc-50 p-2.5 rounded-xl border border-zinc-200/60">
+                      {claim.descriptionProof}
+                    </p>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-zinc-100 text-[11px] text-zinc-500">
+                      <span>Submitted {new Date(claim.createdAt).toLocaleDateString()}</span>
+                      <span className="font-semibold text-zinc-900 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                        Review Proof <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : activeTab === "items" ? (
+          /* Tab: Items */
+          <div className="flex flex-col gap-3">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search catalog by name or location..."
+                value={itemSearchQuery}
+                onChange={(e) => setItemSearchQuery(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              {(["all", "found", "lost"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setItemTypeFilter(t)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium capitalize transition-colors ${
+                    itemTypeFilter === t
+                      ? "bg-zinc-900 text-white"
+                      : "bg-white text-zinc-700 border border-zinc-200"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
+            {filteredItems.length === 0 ? (
+              <div className="p-8 text-center rounded-2xl bg-white border border-zinc-200 text-xs text-zinc-500">
+                No items match current filters.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {filteredItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/items/${item.id}`}
+                    className="p-3.5 rounded-2xl bg-white border border-zinc-200 shadow-subtle hover:border-zinc-300 transition-all flex items-center justify-between gap-3 group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryIcon category={item.category} size="md" />
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-bold text-zinc-900 truncate group-hover:text-black">
                           {item.name}
                         </span>
-                        <StatusBadge
-                          status={item.status === "resolved" ? "resolved" : item.type}
-                          className="text-[9px] px-1.5 py-0.2"
-                        />
+                        <span className="text-[11px] text-zinc-500">
+                          {item.type === "found" ? "Found" : "Lost"} · {item.location}
+                        </span>
                       </div>
-                      <span className="text-xs text-slate-500 truncate">
-                        {item.location} · {new Date(item.itemDate).toLocaleDateString()}
-                      </span>
-                      <span className="text-[11px] text-slate-400 truncate">
-                        Reported by {item.reporter.name}
-                      </span>
                     </div>
-                  </div>
-
-                  <Link href={`/items/${item.id}`} className="flex-shrink-0">
-                    <Button variant="outline" size="sm" className="text-xs py-1 px-2.5">
-                      View
-                    </Button>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200 flex-shrink-0 capitalize">
+                      {item.status}
+                    </span>
                   </Link>
-                </div>
-              ))
-            )}
-          </section>
-        )}
-
-        {/* Tab: Student Physical Enrollment Verification */}
-        {activeTab === "students" && (
-          <section
-            role="tabpanel"
-            id="admin-tabpanel-students"
-            aria-labelledby="admin-tab-students"
-            className="flex flex-col gap-3.5"
-          >
-            {/* Contextual verification instruction banner */}
-            <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 flex items-start gap-2.5">
-              <UserCheck className="w-5 h-5 text-foundit-blue flex-shrink-0 mt-0.5" />
-              <div className="flex flex-col gap-1 text-xs">
-                <strong className="font-bold text-slate-900 text-xs">
-                  Physical College ID Verification Procedure (Room 102)
-                </strong>
-                <p className="text-slate-600 leading-relaxed text-[11px]">
-                  When a student presents their physical college ID card at the Lost &amp; Found Office (Room 102), verify that their physical card photo, name, roll number, and department match the submitted record below before approving privileges.
-                </p>
+                ))}
               </div>
-            </div>
-
+            )}
+          </div>
+        ) : activeTab === "students" ? (
+          /* Tab: Students */
+          <div className="flex flex-col gap-3">
             {verifySuccessMsg && (
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900 flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="w-4 h-4 text-zinc-900" />
                 <span>{verifySuccessMsg}</span>
-                <button
-                  type="button"
-                  onClick={() => setVerifySuccessMsg(null)}
-                  className="text-emerald-700 hover:text-emerald-900 font-bold ml-2"
-                >
-                  ✕
-                </button>
               </div>
             )}
 
-            {/* Search and Filters */}
-            <div className="flex flex-col gap-2">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search students by name, roll no, email, or dept..."
-                  value={studentSearchQuery}
-                  onChange={(e) => setStudentSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-foundit-blue/20 focus:border-foundit-blue"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs scrollbar-none">
-                <button
-                  type="button"
-                  onClick={() => setStudentFilter("all")}
-                  className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                    studentFilter === "all"
-                      ? "bg-slate-900 text-white"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  All Students ({students.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentFilter("unverified")}
-                  className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                    studentFilter === "unverified"
-                      ? "bg-amber-600 text-white"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  Pending ID Check ({unverifiedStudentsList.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStudentFilter("in_person_verified")}
-                  className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                    studentFilter === "in_person_verified"
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  Verified ({verifiedStudentsList.length})
-                </button>
-              </div>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search students by name, email, roll number..."
+                value={studentSearchQuery}
+                onChange={(e) => setStudentSearchQuery(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+              />
             </div>
 
-            {/* Students List */}
+            <div className="flex items-center gap-1.5">
+              {(["all", "unverified", "in_person_verified"] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setStudentFilter(filter)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    studentFilter === filter
+                      ? "bg-zinc-900 text-white"
+                      : "bg-white text-zinc-700 border border-zinc-200"
+                  }`}
+                >
+                  {filter === "all"
+                    ? "All"
+                    : filter === "unverified"
+                    ? "Pending ID Check"
+                    : "Verified"}
+                </button>
+              ))}
+            </div>
+
             {filteredStudents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 px-6 text-center gap-2 bg-white rounded-2xl border border-slate-100">
-                <UserCheck className="w-8 h-8 text-slate-300" />
-                <span className="text-sm font-semibold text-slate-700">
-                  No matching student accounts
-                </span>
-                <span className="text-xs text-slate-400">
-                  Try adjusting your search query or filter.
-                </span>
+              <div className="p-8 text-center rounded-2xl bg-white border border-zinc-200 text-xs text-zinc-500">
+                No student records found.
               </div>
             ) : (
-              filteredStudents.map((st) => (
-                <div
-                  key={st.id}
-                  className="p-4 bg-white rounded-2xl border border-slate-100 shadow-subtle flex flex-col gap-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-foundit-blue text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-float">
-                        {st.avatarInitials}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-900 text-sm truncate">
-                            {st.name}
-                          </span>
-                          {st.authProvider === "google" && (
-                            <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
-                              Google
-                            </span>
-                          )}
+              <div className="flex flex-col gap-2">
+                {filteredStudents.map((student) => (
+                  <div
+                    key={student.id}
+                    className="p-3.5 rounded-2xl bg-white border border-zinc-200 shadow-subtle flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-zinc-900 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
+                          {student.avatarInitials}
                         </div>
-                        <span className="text-xs text-slate-500 truncate">
-                          {st.email}
-                        </span>
-                        <span className="text-xs text-slate-400 mt-0.5">
-                          {st.department} · {st.year}
-                        </span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-bold text-zinc-900 truncate">
+                            {student.name}
+                          </span>
+                          <span className="text-[11px] text-zinc-500 truncate">
+                            {student.email} · Roll: {student.studentId || "None"}
+                          </span>
+                        </div>
                       </div>
+
+                      <span
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                          student.enrollmentStatus === "in_person_verified"
+                            ? "bg-zinc-100 text-zinc-900 border-zinc-300"
+                            : "bg-zinc-100 text-zinc-600 border-zinc-200"
+                        }`}
+                      >
+                        {student.enrollmentStatus === "in_person_verified"
+                          ? "Verified"
+                          : "Pending Check"}
+                      </span>
                     </div>
 
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${
-                        st.enrollmentStatus === "in_person_verified"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {st.enrollmentStatus === "in_person_verified"
-                        ? "✓ Verified"
-                        : "Pending Check"}
-                    </span>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <div className="flex flex-col">
-                      <span className="font-mono text-slate-700 font-medium">
-                        Roll No: {st.studentId || "Not set by student"}
+                    <div className="flex items-center justify-between pt-1 border-t border-zinc-100 text-[11px]">
+                      <span className="text-zinc-500">
+                        {student.department || "General"} · {student.year || "Student"}
                       </span>
-                      {st.verifiedAt && (
-                        <span className="text-[10px] text-slate-400 mt-0.5">
-                          Verified: {new Date(st.verifiedAt).toLocaleDateString()}
-                          {st.verifiedBy ? ` by ${st.verifiedBy.name}` : ""}
-                        </span>
+
+                      {student.enrollmentStatus !== "in_person_verified" && (
+                        <button
+                          type="button"
+                          onClick={() => handleVerifyStudent(student.id, student.name)}
+                          disabled={verifyingUserId === student.id}
+                          className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white font-medium text-[11px] hover:bg-black transition-colors"
+                        >
+                          {verifyingUserId === student.id ? "Verifying..." : "Verify ID at Room 102"}
+                        </button>
                       )}
                     </div>
-
-                    {st.enrollmentStatus !== "in_person_verified" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleVerifyStudent(st.id, st.name)}
-                        disabled={verifyingUserId === st.id}
-                        className="px-3 py-1.5 rounded-lg bg-foundit-blue text-white text-xs font-semibold hover:bg-blue-600 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5"
-                      >
-                        {verifyingUserId === st.id ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Verifying...</span>
-                          </>
-                        ) : (
-                          <>
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Verify Physical ID (Room 102)</span>
-                          </>
-                        )}
-                      </button>
-                    ) : (
-                      <span className="text-emerald-700 text-xs font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Privileges Active</span>
-                      </span>
-                    )}
                   </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
-          </section>
-        )}
-
-        {/* Tab: Decision Audit Log */}
-        {activeTab === "history" && (
-          <section
-            aria-labelledby="admin-tab-history"
-            className="flex flex-col gap-3"
-          >
+          </div>
+        ) : (
+          /* Tab: Decision History */
+          <div className="flex flex-col gap-2.5">
             {historyClaims.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 px-6 text-center gap-2 bg-white rounded-2xl border border-slate-100">
-                <FileCheck className="w-8 h-8 text-slate-300" />
-                <span className="text-sm font-semibold text-slate-700">
-                  No decision history
-                </span>
-                <span className="text-xs text-slate-400">
-                  Reviewed claims and audit trails will appear here.
-                </span>
+              <div className="p-8 text-center rounded-2xl bg-white border border-zinc-200 text-xs text-zinc-500">
+                No past determinations recorded.
               </div>
             ) : (
-              historyClaims.map((claim) => (
-                <div
-                  key={claim.id}
-                  className="p-4 bg-white rounded-2xl border border-slate-100 shadow-subtle flex flex-col gap-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center flex-shrink-0">
-                        <CategoryIcon category={claim.item.category} size="sm" />
-                      </div>
+              <div className="flex flex-col gap-2">
+                {historyClaims.map((claim) => (
+                  <Link
+                    key={claim.id}
+                    href={`/admin/claims/${claim.id}`}
+                    className="p-3.5 rounded-2xl bg-white border border-zinc-200 shadow-subtle hover:border-zinc-300 transition-all flex items-center justify-between gap-3 group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CategoryIcon category={claim.item.category} size="md" />
                       <div className="flex flex-col min-w-0">
-                        <span className="font-bold text-slate-900 text-sm truncate">
+                        <span className="text-xs font-bold text-zinc-900 truncate group-hover:text-black">
                           {claim.item.name}
                         </span>
-                        <span className="text-xs text-slate-500 truncate">
-                          Claimed by {claim.claimant.name}
+                        <span className="text-[11px] text-zinc-500">
+                          {claim.claimant.name} · {new Date(claim.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
                         claim.status === "approved"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-rose-100 text-rose-800"
+                          ? "bg-zinc-900 text-white border-zinc-900"
+                          : "bg-zinc-100 text-zinc-600 border-zinc-200"
                       }`}
                     >
-                      {claim.status === "approved" ? "Approved" : "Rejected"}
+                      {claim.status}
                     </span>
-                  </div>
-
-                  {claim.adminNotes && (
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700">
-                      <span className="font-semibold text-slate-900 block mb-0.5">
-                        Admin Note:
-                      </span>
-                      {claim.adminNotes}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100">
-                    <span>
-                      Reviewed by {claim.reviewer?.name || "Administrator"}
-                    </span>
-                    <span>
-                      {claim.reviewedAt
-                        ? new Date(claim.reviewedAt).toLocaleDateString()
-                        : "Processed"}
-                    </span>
-                  </div>
-                </div>
-              ))
+                  </Link>
+                ))}
+              </div>
             )}
-          </section>
+          </div>
         )}
       </main>
     </div>
@@ -955,8 +751,8 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="w-8 h-8 animate-spin text-foundit-blue" />
+        <div className="flex flex-col items-center justify-center min-h-screen bg-zinc-50/50">
+          <Loader2 className="w-6 h-6 animate-spin text-zinc-700" />
         </div>
       }
     >

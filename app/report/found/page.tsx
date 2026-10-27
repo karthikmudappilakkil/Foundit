@@ -17,7 +17,7 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
-  Shield,
+  ShieldCheck,
   FileImage,
 } from "lucide-react";
 
@@ -44,6 +44,10 @@ export default function ReportFoundPage() {
     async function checkUser() {
       try {
         const res = await fetch("/api/auth/me");
+        if (res.status === 401) {
+          window.location.href = `/login?returnUrl=${encodeURIComponent("/report/found")}`;
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           if (data.user?.role === "student") {
@@ -137,6 +141,11 @@ export default function ReportFoundPage() {
         body: formPayload,
       });
 
+      if (res.status === 401) {
+        window.location.href = `/login?returnUrl=${encodeURIComponent("/report/found")}`;
+        return;
+      }
+
       const data = await res.json();
 
       if (!res.ok) {
@@ -153,37 +162,37 @@ export default function ReportFoundPage() {
   // Success screen
   if (submittedItem) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
-        <TopAppBar title="Report Submitted" variant="subpage" showBack backHref="/" />
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
+        <TopAppBar title="Report Filed" variant="subpage" showBack backHref="/" />
 
-        <main className="p-6 flex flex-col items-center text-center justify-between flex-1 gap-6">
-          <div className="flex flex-col items-center mt-8">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-9 h-9" />
+        <main className="p-6 flex flex-col items-center text-center justify-between flex-1 gap-6 pb-12">
+          <div className="flex flex-col items-center mt-6 w-full max-w-sm">
+            <div className="w-14 h-14 rounded-2xl bg-zinc-900 text-white flex items-center justify-center mb-4">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
 
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Found Item Listed
+            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
+              Found Item Registered
             </h1>
 
-            <p className="text-xs text-slate-500 mt-2 max-w-xs leading-relaxed">
-              Thank you for turning in <strong>{submittedItem.name}</strong>. It is now registered in the campus directory where verified owners can claim it.
+            <p className="text-xs text-zinc-500 mt-2 max-w-xs leading-relaxed">
+              Thank you for turning in <strong>{submittedItem.name}</strong>. It is now cataloged in the campus registry where verified students can submit ownership claims.
             </p>
 
-            <div className="w-full mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3.5 text-left">
+            <div className="w-full mt-6 p-4 rounded-2xl bg-white border border-zinc-200 flex items-center gap-3.5 text-left shadow-subtle">
               <CategoryIcon category={submittedItem.category} size="md" />
               <div className="flex flex-col min-w-0">
-                <span className="text-sm font-semibold text-slate-900 truncate">
+                <span className="text-sm font-semibold text-zinc-900 truncate">
                   {submittedItem.name}
                 </span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-zinc-500">
                   Found · {submittedItem.location}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="w-full flex flex-col gap-2.5 pb-6">
+          <div className="w-full max-w-sm flex flex-col gap-2 pt-4">
             <Link href={`/items/${submittedItem.id}`} className="w-full">
               <Button variant="primary" fullWidth size="lg">
                 View Item Listing
@@ -192,7 +201,7 @@ export default function ReportFoundPage() {
 
             <Link href="/" className="w-full">
               <Button variant="secondary" fullWidth size="md">
-                Return to Home
+                Return to Dashboard
               </Button>
             </Link>
           </div>
@@ -202,7 +211,7 @@ export default function ReportFoundPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex flex-col min-h-screen bg-zinc-50/50">
       <TopAppBar
         title="Report Found Item"
         showBack
@@ -217,8 +226,7 @@ export default function ReportFoundPage() {
         }}
       />
 
-      <main className="px-5 py-3 flex flex-col gap-5 flex-1">
-        {/* Stepper matching Screen 7 */}
+      <main className="px-4 py-3 flex flex-col gap-4 flex-1 pb-16">
         <Stepper
           currentStep={currentStep}
           totalSteps={3}
@@ -226,18 +234,18 @@ export default function ReportFoundPage() {
         />
 
         {profileIncomplete && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <strong className="font-semibold text-amber-900">
+              <strong className="font-semibold text-zinc-900">
                 Student Profile Incomplete
               </strong>
-              <span className="text-[11px] text-amber-700">
+              <span className="text-[11px] text-zinc-600">
                 Please complete your department and college roll number before reporting found items.
               </span>
             </div>
             <Link
               href="/profile?onboarding=true"
-              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
+              className="px-2.5 py-1 bg-zinc-900 hover:bg-black text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
             >
               Update Profile
             </Link>
@@ -245,18 +253,18 @@ export default function ReportFoundPage() {
         )}
 
         {enrollmentUnverified && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <strong className="font-semibold text-amber-950">
+              <strong className="font-semibold text-zinc-900">
                 Physical College ID Verification Required
               </strong>
-              <span className="text-[11px] text-amber-800">
+              <span className="text-[11px] text-zinc-600">
                 To report found items, visit the Lost &amp; Found Office (Room 102) with your physical student ID card to verify your enrollment.
               </span>
             </div>
             <Link
               href="/profile"
-              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
+              className="px-2.5 py-1 bg-zinc-900 hover:bg-black text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
             >
               View Office
             </Link>
@@ -264,18 +272,18 @@ export default function ReportFoundPage() {
         )}
 
         {errorMessage && (
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-800 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* ─── Step 1: Item Details ─── */}
         {currentStep === 1 && (
-          <form onSubmit={handleNextFromStep1} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">1. Item Details</h2>
-              <span className="text-[11px] text-slate-400">Step 1 of 3</span>
+          <form onSubmit={handleNextFromStep1} className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">1. Item Details</h2>
+              <span className="text-[11px] text-zinc-400">Step 1 of 3</span>
             </div>
 
             <Input
@@ -306,7 +314,7 @@ export default function ReportFoundPage() {
             <Input
               label="When did you find it? *"
               type="datetime-local"
-              leftIcon={<Calendar className="w-4 h-4 text-slate-400" />}
+              leftIcon={<Calendar className="w-4 h-4 text-zinc-400" />}
               value={formData.itemDate}
               onChange={(e) => setFormData({ ...formData, itemDate: e.target.value })}
               required
@@ -315,15 +323,15 @@ export default function ReportFoundPage() {
             <Input
               label="Where did you find it? *"
               placeholder="e.g. Admin Block, 2nd Floor Seminar Hall"
-              leftIcon={<MapPin className="w-4 h-4 text-slate-400" />}
+              leftIcon={<MapPin className="w-4 h-4 text-zinc-400" />}
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               required
             />
 
-            <div className="pt-4">
+            <div className="pt-2">
               <Button type="submit" variant="primary" fullWidth size="lg">
-                <span>Continue to Step 2</span>
+                <span>Continue</span>
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -332,12 +340,12 @@ export default function ReportFoundPage() {
 
         {/* ─── Step 2: Custody & Secure Photo Upload ─── */}
         {currentStep === 2 && (
-          <form onSubmit={handleNextFromStep2} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">
+          <form onSubmit={handleNextFromStep2} className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">
                 2. Custody & Private Verification Photo
               </h2>
-              <span className="text-[11px] text-slate-400">Step 2 of 3</span>
+              <span className="text-[11px] text-zinc-400">Step 2 of 3</span>
             </div>
 
             <Input
@@ -361,11 +369,11 @@ export default function ReportFoundPage() {
 
             {/* Optional Secure Photo Upload Container */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-800">
+              <label className="text-xs font-semibold text-zinc-800">
                 Original Item Photo (Optional, Admin-Only)
               </label>
 
-              <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/70 hover:bg-slate-100/50 cursor-pointer transition-colors text-center">
+              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-zinc-300 rounded-xl bg-zinc-50/70 hover:bg-zinc-100/50 cursor-pointer transition-colors text-center">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -373,22 +381,22 @@ export default function ReportFoundPage() {
                   className="hidden"
                 />
                 {selectedPhoto ? (
-                  <div className="flex items-center gap-2 text-foundit-blue text-xs font-semibold">
-                    <FileImage className="w-5 h-5 text-foundit-blue" />
+                  <div className="flex items-center gap-2 text-zinc-900 text-xs font-semibold">
+                    <FileImage className="w-4 h-4 text-zinc-700" />
                     <span>{selectedPhoto.name}</span>
-                    <span className="text-slate-400 text-[10px]">
+                    <span className="text-zinc-400 text-[10px]">
                       ({(selectedPhoto.size / 1024).toFixed(0)} KB)
                     </span>
                   </div>
                 ) : (
                   <>
-                    <div className="w-10 h-10 rounded-full bg-blue-50 text-foundit-blue flex items-center justify-center mb-2">
-                      <Upload className="w-5 h-5" />
+                    <div className="w-9 h-9 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center mb-1.5">
+                      <Upload className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-zinc-800">
                       Choose Photo
                     </span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">
+                    <span className="text-[11px] text-zinc-400 mt-0.5">
                       JPEG, PNG, or WebP up to 5 MB
                     </span>
                   </>
@@ -397,14 +405,14 @@ export default function ReportFoundPage() {
             </div>
 
             {/* Privacy Invariant Banner */}
-            <div className="p-3.5 rounded-2xl bg-slate-100 border border-slate-200/80 text-[11px] text-slate-600 flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-slate-700 flex-shrink-0 mt-0.5" />
-              <span>
+            <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-[11px] text-zinc-600 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
+              <span className="leading-relaxed">
                 <strong>Mandatory Privacy Guarantee:</strong> Students in the directory will never receive this photo. Original photos are stored outside the public directory and are accessible only to campus safety administrators to verify claims.
               </span>
             </div>
 
-            <div className="flex gap-2.5 pt-4">
+            <div className="flex gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="secondary"
@@ -425,26 +433,26 @@ export default function ReportFoundPage() {
 
         {/* ─── Step 3: Review & Submit ─── */}
         {currentStep === 3 && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">3. Review & Submit</h2>
-              <span className="text-[11px] text-slate-400">Step 3 of 3</span>
+          <div className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">3. Review & Submit</h2>
+              <span className="text-[11px] text-zinc-400">Step 3 of 3</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col gap-3">
+            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <CategoryIcon category={formData.category} size="lg" />
+                <CategoryIcon category={formData.category} size="md" />
                 <div className="flex flex-col min-w-0">
-                  <span className="text-base font-bold text-slate-900 truncate">
+                  <span className="text-sm font-bold text-zinc-900 truncate">
                     {formData.name}
                   </span>
-                  <span className="text-xs text-slate-500 capitalize">
+                  <span className="text-xs text-zinc-500 capitalize">
                     {formData.category.replace(/_/g, " ")} · Found
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-slate-600 leading-relaxed border-t border-slate-200/60 pt-2.5">
+              <div className="text-xs text-zinc-600 leading-relaxed border-t border-zinc-200 pt-2.5">
                 <p>
                   <strong>Where Found:</strong> {formData.location}
                 </p>
@@ -455,14 +463,14 @@ export default function ReportFoundPage() {
                   <strong>Description:</strong> {formData.description}
                 </p>
                 {selectedPhoto && (
-                  <p className="mt-1 text-emerald-700 font-medium">
+                  <p className="mt-1 text-zinc-900 font-medium">
                     ✓ Original photo attached (Private Admin Access)
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex gap-2.5 pt-4">
+            <div className="flex gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="secondary"
@@ -486,7 +494,7 @@ export default function ReportFoundPage() {
               </Button>
             </div>
             {enrollmentUnverified && (
-              <p className="text-[11px] text-amber-700 text-center mt-2">
+              <p className="text-[11px] text-zinc-600 text-center mt-2">
                 Physical college ID verification required at Room 102 before submitting reports.
               </p>
             )}

@@ -51,22 +51,22 @@ export function ItemShareButton({ itemName }: { itemName: string }) {
         type="button"
         id="item-share-btn"
         onClick={handleShare}
-        className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foundit-blue transition-colors"
+        className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-600 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 transition-colors"
         aria-label="Share item link"
         title="Share item link"
       >
         {copied ? (
-          <Check className="w-5 h-5 text-emerald-600" />
+          <Check className="w-4 h-4 text-zinc-900" />
         ) : (
-          <Share2 className="w-5 h-5 text-slate-700" />
+          <Share2 className="w-4 h-4 text-zinc-700" />
         )}
       </button>
       {copied && (
         <div
           role="status"
-          className="absolute right-0 top-10 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-float animate-fadeIn z-50"
+          className="absolute right-0 top-10 whitespace-nowrap px-2 py-1 rounded-lg bg-zinc-900 text-white text-[11px] font-medium shadow-subtle animate-fadeIn z-50"
         >
-          Link copied!
+          Link copied
         </div>
       )}
     </div>
@@ -117,24 +117,24 @@ export function ItemDetailFooter({
 
   return (
     <>
-      <footer className="fixed bottom-0 left-0 right-0 max-w-mobile mx-auto p-4 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-30">
+      <footer className="fixed bottom-0 left-0 right-0 max-w-mobile mx-auto p-4 bg-white/95 backdrop-blur-md border-t border-zinc-200 z-30">
         <div className="flex flex-col gap-2">
           {error && (
-            <div className="p-2 rounded-xl bg-rose-50 text-rose-700 text-xs border border-rose-200 flex items-center gap-1.5">
+            <div className="p-2 rounded-xl bg-zinc-100 text-zinc-900 text-xs border border-zinc-300 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {isResolved ? (
-            <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 text-xs text-slate-600 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-              <span>Item Resolved / Recovered</span>
+            <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs text-zinc-700 font-medium">
+              <CheckCircle2 className="w-4 h-4 text-zinc-900 flex-shrink-0" />
+              <span>Item Resolved / Handed Over</span>
             </div>
           ) : isReporter && itemType === "found" ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2 rounded-xl bg-blue-50 text-[11px] text-foundit-blue font-medium">
-                Your Report: You reported finding this item.
+              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+                Reporter: You logged finding this item.
               </div>
               <Button
                 variant="primary"
@@ -142,13 +142,13 @@ export function ItemDetailFooter({
                 size="md"
                 onClick={() => setShowConfirmModal(true)}
               >
-                Mark as Handed Over / Resolved
+                Mark Handed Over / Resolved
               </Button>
             </div>
           ) : isReporter && itemType === "lost" ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2 rounded-xl bg-amber-50 text-[11px] text-amber-800 font-medium">
-                Your Report: You reported losing this item.
+              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+                Reporter: You reported losing this item.
               </div>
               <Button
                 variant="primary"
@@ -156,18 +156,18 @@ export function ItemDetailFooter({
                 size="md"
                 onClick={() => setShowConfirmModal(true)}
               >
-                Mark as Recovered / Resolved
+                Mark Recovered / Resolved
               </Button>
             </div>
           ) : isAdmin ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2 rounded-xl bg-slate-100 text-[11px] text-slate-600 font-medium">
-                Campus Administrator Mode
+              <div className="flex items-center justify-center p-1.5 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+                Campus Security Admin Console
               </div>
               <div className="flex items-center gap-2">
                 <Link href="/admin" className="flex-1">
                   <Button variant="primary" fullWidth size="md">
-                    Admin Console
+                    Admin Dashboard
                   </Button>
                 </Link>
                 {canResolve && (
@@ -184,38 +184,38 @@ export function ItemDetailFooter({
           ) : itemType === "found" ? (
             userClaimStatus === "pending" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200/70 text-xs text-amber-900 font-medium">
-                  <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <span>Claim Submitted / Pending Review</span>
+                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 font-medium">
+                  <Clock className="w-3.5 h-3.5 text-zinc-600 flex-shrink-0" />
+                  <span>Claim Submitted · Pending Verification</span>
                 </div>
                 <Link href="/activity?tab=claims" className="block w-full">
                   <Button variant="secondary" fullWidth size="md">
-                    View My Claim in Activity
+                    View My Claim
                   </Button>
                 </Link>
               </div>
             ) : userClaimStatus === "approved" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-200/70 text-xs text-emerald-900 font-medium">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Approved / Awaiting Collection</span>
+                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-900 text-xs text-white font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white flex-shrink-0" />
+                  <span>Claim Approved · Ready for Collection</span>
                 </div>
                 <Link href="/activity?tab=claims" className="block w-full">
                   <Button variant="primary" fullWidth size="md">
-                    View Collection Details
+                    Collection Instructions
                   </Button>
                 </Link>
               </div>
             ) : hasApprovedClaimByOther ? (
-              <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 text-xs text-slate-600 font-medium">
-                <AlertCircle className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                <span>Claim Unavailable / Awaiting Collection</span>
+              <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs text-zinc-600 font-medium">
+                <AlertCircle className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+                <span>Claim Unavailable · Under Collection</span>
               </div>
             ) : userClaimStatus === "rejected" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
-                  <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                  <span>Previous Claim Rejected</span>
+                <div className="flex items-center justify-center gap-2 p-2 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-800 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 text-zinc-600 flex-shrink-0" />
+                  <span>Prior Claim Declined</span>
                 </div>
                 <Link href={`/items/${itemId}/claim`} className="block w-full">
                   <Button variant="primary" fullWidth size="lg">
@@ -226,9 +226,9 @@ export function ItemDetailFooter({
             ) : (
               <div className="flex flex-col gap-1.5">
                 {!isEnrollmentVerified && (
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200/80">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                    <span>Physical ID verification at Room 102 required to claim</span>
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-600 bg-zinc-100 px-2.5 py-1 rounded-xl border border-zinc-200">
+                    <AlertCircle className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                    <span>In-person student ID verification required for release</span>
                   </div>
                 )}
                 <Link href={`/items/${itemId}/claim`} className="block w-full">
@@ -240,7 +240,7 @@ export function ItemDetailFooter({
             )
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-3 rounded-2xl bg-slate-100 text-xs text-slate-500 font-medium">
+              <div className="flex items-center justify-center p-2.5 rounded-xl bg-zinc-100 text-xs text-zinc-500 font-medium">
                 This report is for a lost item.
               </div>
               {canResolve && (
@@ -250,7 +250,7 @@ export function ItemDetailFooter({
                   size="md"
                   onClick={() => setShowConfirmModal(true)}
                 >
-                  Admin: Mark as Resolved
+                  Mark as Resolved
                 </Button>
               )}
             </div>
@@ -264,18 +264,18 @@ export function ItemDetailFooter({
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-resolve-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-float border border-slate-100 flex flex-col gap-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              <h2 id="confirm-resolve-title" className="font-bold text-slate-900 text-base">
-                Mark as Resolved?
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-subtle border border-zinc-200 flex flex-col gap-4">
+            <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
+              <CheckCircle2 className="w-5 h-5 text-zinc-900" />
+              <h2 id="confirm-resolve-title" className="font-bold text-zinc-900 text-base">
+                Confirm Resolution
               </h2>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Are you sure you want to resolve <strong>{itemName}</strong>? This indicates that the item has been recovered or safely handed in.
+            <p className="text-xs text-zinc-600 leading-relaxed">
+              Are you sure you want to resolve <strong>{itemName}</strong>? This records that the item has been recovered or handed over.
             </p>
 
             <div className="flex items-center gap-2 pt-2">
@@ -300,7 +300,7 @@ export function ItemDetailFooter({
                 {isResolving ? (
                   <span className="flex items-center gap-1.5 justify-center">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Resolving...
+                    Updating...
                   </span>
                 ) : (
                   "Confirm Resolution"

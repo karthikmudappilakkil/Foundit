@@ -1,29 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
+  --foreground-rgb: 26, 26, 26;
   --background-rgb: 255, 255, 255;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background-color: #F8FAFC;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #1A1A1A;
+  background-color: #F9F9FB;
+  font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Mobile-first centered frame container */
+/* Institutional minimal mobile-first frame */
 .mobile-frame {
-  max-width: 430px;
+  max-width: 460px;
   width: 100%;
   margin-left: auto;
   margin-right: auto;
   min-height: 100vh;
   background-color: #ffffff;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+  border-left: 1px solid #E4E4E7;
+  border-right: 1px solid #E4E4E7;
   position: relative;
   display: flex;
   flex-direction: column;

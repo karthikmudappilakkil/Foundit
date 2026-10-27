@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBrowseItems } from "@/lib/data/items";
+import { getSession } from "@/lib/auth/session";
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getSession();
+    if (!session?.userId) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q") || undefined;
     const category = searchParams.get("category") || undefined;

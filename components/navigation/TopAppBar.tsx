@@ -66,35 +66,32 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-sm border-b border-slate-100 min-h-[56px] transition-all ${className}`}
+      className={`sticky top-0 z-30 flex items-center justify-between px-5 py-3.5 bg-white/95 backdrop-blur-sm border-b border-zinc-200/80 min-h-[56px] transition-all ${className}`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {isSubpage ? (
           <button
             type="button"
             onClick={handleBack}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-foundit-blue focus-visible:outline-none transition-colors -ml-1"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-700 hover:bg-zinc-100 focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:outline-none transition-colors -ml-1"
             aria-label="Go back to previous page"
           >
-            <ChevronLeft className="w-5 h-5 text-slate-800" strokeWidth={2.2} />
+            <ChevronLeft className="w-5 h-5 text-zinc-900" strokeWidth={2} />
           </button>
         ) : null}
 
         {variant === "brand" && !title ? (
           <Link
             href="/"
-            className="flex items-center gap-2 font-bold text-lg text-slate-900 tracking-tight focus-visible:ring-2 focus-visible:ring-foundit-blue rounded-lg p-0.5"
+            className="font-bold text-xl text-[#1A1A1A] tracking-tight focus-visible:ring-1 focus-visible:ring-zinc-900 rounded px-0.5"
             aria-label="Foundit Home"
           >
-            <div className="w-7 h-7 rounded-full bg-foundit-blue flex items-center justify-center text-white shadow-sm">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-slate-900 text-lg">Foundit</span>
+            foundit
           </Link>
         ) : (
           <h1
-            className={`font-bold text-slate-900 tracking-tight ${
-              isSubpage ? "text-base font-semibold" : "text-xl"
+            className={`font-semibold text-zinc-900 tracking-tight ${
+              isSubpage ? "text-sm font-semibold" : "text-lg font-bold"
             }`}
           >
             {title}
@@ -102,32 +99,30 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2">
         {actions ? (
           actions
         ) : (
           <>
-            {variant === "brand" && (
-              <Link
-                href="/browse"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-foundit-blue focus-visible:outline-none transition-colors"
-                aria-label="Search items"
-              >
-                <Search className="w-4 h-4 text-slate-700" />
-              </Link>
-            )}
             <Link
               href="/activity?tab=notifications"
               id="top-nav-notifications-btn"
-              className="relative w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-foundit-blue focus-visible:outline-none transition-colors"
+              className="relative w-8 h-8 rounded-full flex items-center justify-center text-zinc-600 hover:bg-zinc-100 focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:outline-none transition-colors"
               aria-label={`Notifications${count > 0 ? ` (${count} unread)` : ""}`}
             >
-              <Bell className="w-4 h-4 text-slate-700" />
+              <Bell className="w-4 h-4 text-zinc-800" strokeWidth={1.8} />
               {count > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-foundit-blue text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                <span className="absolute top-0.5 right-0.5 min-w-[14px] h-3.5 px-0.5 rounded-full bg-[#1A1A1A] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
                   {count > 9 ? "9+" : count}
                 </span>
               )}
+            </Link>
+            <Link
+              href="/profile"
+              className="w-8 h-8 rounded-full bg-[#1A1A1A] text-white flex items-center justify-center hover:bg-zinc-800 focus-visible:ring-1 focus-visible:ring-zinc-900 transition-colors"
+              aria-label="Student Profile"
+            >
+              <span className="text-xs font-medium">U</span>
             </Link>
           </>
         )}

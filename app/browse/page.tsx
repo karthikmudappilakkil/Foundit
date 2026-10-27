@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useTransition, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { TopAppBar } from "@/components/navigation/TopAppBar";
 import { BottomNav } from "@/components/navigation/BottomNav";
 import { FilterPills } from "@/components/ui/FilterPills";
@@ -11,20 +12,24 @@ import { Search, SlidersHorizontal, Loader2, AlertCircle, PackageSearch } from "
 import { SerializedItem } from "@/lib/data/items";
 
 const filterOptions = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All Items" },
   { id: "electronics", label: "Electronics" },
   { id: "accessories", label: "Accessories" },
   { id: "id_cards", label: "ID Cards" },
   { id: "keys", label: "Keys" },
   { id: "wallets", label: "Wallets" },
-  { id: "water_bottles", label: "Water Bottles" },
-  { id: "books", label: "Books" },
+  { id: "water_bottles", label: "Bottles" },
+  { id: "books", label: "Books & Notes" },
 ];
 
-export default function BrowsePage() {
-  const [selectedCategory, setSelectedCategory] = useState("all");
+function BrowseContent() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
+  const initialCategory = searchParams.get("category") || "all";
+
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedType, setSelectedType] = useState<"all" | "found" | "lost">("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [items, setItems] = useState<SerializedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +51,10 @@ export default function BrowsePage() {
       if (type !== "all") params.set("type", type);
 
       const res = await fetch(`/api/items?${params.toString()}`);
+      if (res.status === 401) {
+        window.location.href = `/login?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        return;
+      }
       if (!res.ok) {
         throw new Error(`Failed to load items: HTTP ${res.status}`);
       }
@@ -71,18 +80,17 @@ export default function BrowsePage() {
   }, [selectedCategory, searchQuery, selectedType]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
-      {/* Top App Bar matching Screen 3 */}
-      <TopAppBar title="Browse" variant="title" />
+    <div className="flex flex-col min-h-screen bg-zinc-50/50">
+      <TopAppBar title="Search Registry" variant="title" />
 
-      <main className="px-4 py-3 flex flex-col gap-3 flex-1">
-        {/* Search Input matching Screen 3 */}
+      <main className="px-4 py-3 flex flex-col gap-3 flex-1 pb-20">
+        {/* Search Input matching minimalist design */}
         <div className="relative flex items-center">
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search for lost or found items..."
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
+            placeholder="Search keywords, items, or locations..."
+            leftIcon={<Search className="w-4 h-4 text-zinc-400" />}
             rightIcon={
               <button
                 type="button"
@@ -91,7 +99,7 @@ export default function BrowsePage() {
                   setSearchQuery("");
                   setSelectedType("all");
                 }}
-                className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foundit-blue"
+                className="p-1 hover:bg-zinc-100 rounded text-zinc-400 hover:text-zinc-700 transition-colors"
                 title="Reset filters"
                 aria-label="Reset search filters"
               >
@@ -114,7 +122,7 @@ export default function BrowsePage() {
           onChange={setSelectedType}
         />
 
-        {/* Category Filter Pills matching Screen 3 */}
+        {/* Category Filter Pills */}
         <FilterPills
           options={filterOptions}
           selectedId={selectedCategory}
@@ -122,48 +130,48 @@ export default function BrowsePage() {
         />
 
         {/* Results Counter */}
-        <div className="flex items-center justify-between text-xs text-slate-400 px-1 pt-1">
+        <div className="flex items-center justify-between text-[11px] text-zinc-400 px-1 pt-0.5">
           <span>
             {isLoading
-              ? "Searching campus listings..."
-              : `${items.length} item${items.length === 1 ? "" : "s"} found`}
+              ? "Scanning registry..."
+              : `${items.length} ${items.length === 1 ? "record" : "records"} found`}
           </span>
           {selectedCategory !== "all" && (
-            <span className="font-medium text-foundit-blue capitalize">
-              Category: {selectedCategory.replace(/_/g, " ")}
+            <span className="font-semibold text-zinc-700 capitalize">
+              {selectedCategory.replace(/_/g, " ")}
             </span>
           )}
         </div>
 
         {/* Content Area: Loading, Error, Empty, or Item List */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin text-foundit-blue" />
-            <span className="text-xs">Fetching campus lost & found records...</span>
+          <div className="flex flex-col items-center justify-center py-16 gap-3 text-zinc-400">
+            <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
+            <span className="text-xs">Fetching campus registry records...</span>
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12 px-4 rounded-2xl bg-rose-50 border border-rose-100 text-center gap-2 text-rose-700">
-            <AlertCircle className="w-6 h-6 text-rose-500" />
+          <div className="flex flex-col items-center justify-center py-12 px-4 rounded-2xl bg-zinc-100 border border-zinc-200 text-center gap-2 text-zinc-700">
+            <AlertCircle className="w-5 h-5 text-zinc-800" />
             <span className="text-xs font-semibold">{error}</span>
             <button
               type="button"
               onClick={() => fetchItems(selectedCategory, searchQuery, selectedType)}
-              className="mt-2 text-xs font-semibold text-rose-800 underline hover:text-rose-900"
+              className="mt-2 text-xs font-semibold text-zinc-900 underline hover:text-black"
             >
               Try again
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 px-6 text-center gap-3 rounded-2xl bg-slate-50 border border-slate-100 mt-2">
-            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-              <PackageSearch className="w-6 h-6" />
+          <div className="flex flex-col items-center justify-center py-14 px-6 text-center gap-3 rounded-2xl bg-white border border-zinc-200 mt-2">
+            <div className="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-400">
+              <PackageSearch className="w-5 h-5" />
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-slate-800">
-                No matching items found
+              <span className="text-sm font-semibold text-zinc-900">
+                No matching records
               </span>
-              <p className="text-xs text-slate-500 max-w-xs">
-                We couldn&apos;t find any active reports matching your search. Try searching for a different keyword or resetting your category filter.
+              <p className="text-xs text-zinc-500 max-w-xs leading-relaxed">
+                We couldn&apos;t find any records matching your search query. Try broader keywords or clearing filters.
               </p>
             </div>
             {(selectedCategory !== "all" || searchQuery || selectedType !== "all") && (
@@ -174,14 +182,14 @@ export default function BrowsePage() {
                   setSearchQuery("");
                   setSelectedType("all");
                 }}
-                className="mt-2 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 transition-colors"
+                className="mt-2 px-3 py-1.5 text-xs font-semibold bg-zinc-900 text-white rounded-xl hover:bg-black transition-colors"
               >
                 Clear all filters
               </button>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5 pb-4">
+          <div className="flex flex-col gap-2 pb-4">
             {items.map((item) => (
               <ItemCard
                 key={item.id}
@@ -197,8 +205,23 @@ export default function BrowsePage() {
         )}
       </main>
 
-      {/* Mobile Bottom Dock */}
       <BottomNav />
     </div>
+  );
+}
+
+export default function BrowsePage() {
+  return (
+    <Suspense fallback={
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
+        <TopAppBar title="Search Registry" variant="title" />
+        <main className="px-4 py-8 flex items-center justify-center flex-1">
+          <Loader2 className="w-5 h-5 animate-spin text-zinc-500" />
+        </main>
+        <BottomNav />
+      </div>
+    }>
+      <BrowseContent />
+    </Suspense>
   );
 }

@@ -17,38 +17,38 @@ interface StatusBadgeProps {
 
 const statusStyles: Record<string, { bg: string; text: string; label: string }> = {
   found: {
-    bg: "bg-emerald-50 border-emerald-200/60",
-    text: "text-emerald-700",
+    bg: "bg-zinc-100 border-zinc-200/80",
+    text: "text-zinc-800",
     label: "Found",
   },
   resolved: {
-    bg: "bg-emerald-50 border-emerald-200/60",
-    text: "text-emerald-700",
+    bg: "bg-zinc-100 border-zinc-200/80",
+    text: "text-zinc-600",
     label: "Resolved",
   },
   lost: {
-    bg: "bg-rose-50 border-rose-200/60",
-    text: "text-rose-700",
+    bg: "bg-zinc-100 border-zinc-200/80",
+    text: "text-zinc-800",
     label: "Lost",
   },
   active: {
-    bg: "bg-blue-50 border-blue-200/60",
-    text: "text-blue-700",
+    bg: "bg-zinc-100 border-zinc-200/80",
+    text: "text-zinc-900",
     label: "Active",
   },
   pending: {
-    bg: "bg-amber-50 border-amber-200/60",
-    text: "text-amber-700",
+    bg: "bg-amber-50/80 border-amber-200/60",
+    text: "text-amber-800",
     label: "Pending",
   },
   approved: {
-    bg: "bg-emerald-50 border-emerald-200/60",
-    text: "text-emerald-700",
+    bg: "bg-zinc-900 border-zinc-900",
+    text: "text-white",
     label: "Approved",
   },
   rejected: {
-    bg: "bg-slate-100 border-slate-200",
-    text: "text-slate-600",
+    bg: "bg-zinc-100 border-zinc-200/80",
+    text: "text-zinc-500",
     label: "Rejected",
   },
 };

@@ -180,10 +180,12 @@ async function runPhase6Tests() {
     assert(foundInList !== undefined, "Test claim is present in admin claims queue");
     assert(!("secretVerificationData" in foundInList.item), "General admin claim listing strictly omits secretVerificationData");
 
-    // 2b. Public item details endpoint strictly OMITS secretVerificationData
-    const publicItemRes = await fetch(`${BASE_URL}/api/items/${testItem1._id}`);
-    const publicItemData = await publicItemRes.json();
-    assert(!("secretVerificationData" in publicItemData.item), "Public item detail endpoint strictly omits secretVerificationData");
+    // 2b. Student item details endpoint strictly OMITS secretVerificationData
+    const studentItemRes = await fetch(`${BASE_URL}/api/items/${testItem1._id}`, {
+      headers: { Cookie: `foundit_session=${tokenStudent1}` },
+    });
+    const studentItemData = await studentItemRes.json();
+    assert(!("secretVerificationData" in studentItemData.item), "Student item detail endpoint strictly omits secretVerificationData");
 
     // 2c. Dedicated Admin Claim Detail endpoint PROVIDES secretVerificationData for review
     const adminClaimDetailRes = await fetch(`${BASE_URL}/api/admin/claims/${testClaim1._id}`, {

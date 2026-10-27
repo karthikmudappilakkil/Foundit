@@ -3,19 +3,15 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Sparkles,
-  Shield,
-  User,
-  GraduationCap,
-  ArrowRight,
+  Lock,
   Loader2,
-  Info,
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  GraduationCap,
+  Shield,
+  User,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { getSafeRedirectUrl } from "@/lib/utils/redirect";
 
 function GoogleIcon() {
@@ -43,9 +39,6 @@ function GoogleIcon() {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [selectedEmail, setSelectedEmail] = useState("sidharth.k@college.ac.in");
-  const [customEmail, setCustomEmail] = useState("");
-  const [useCustom, setUseCustom] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [showDemoSelector, setShowDemoSelector] = useState(false);
@@ -113,7 +106,7 @@ export default function LoginPage() {
       email: "sidharth.k@college.ac.in",
       detail: "B.Tech CSE · 2nd Year",
       icon: GraduationCap,
-      badge: "Student (Reference)",
+      badge: "Student",
     },
     {
       role: "admin",
@@ -121,7 +114,7 @@ export default function LoginPage() {
       email: "admin@college.ac.in",
       detail: "Campus Safety & Administration",
       icon: Shield,
-      badge: "Authorized Admin",
+      badge: "Admin",
     },
     {
       role: "student",
@@ -129,7 +122,7 @@ export default function LoginPage() {
       email: "neha.p@college.ac.in",
       detail: "B.Tech ECE · 3rd Year",
       icon: User,
-      badge: "Student Claimant",
+      badge: "Student",
     },
   ];
 
@@ -161,7 +154,6 @@ export default function LoginPage() {
         throw new Error(data.error || "Authentication failed");
       }
 
-      // Successful server-side authentication: validate returnUrl against open-redirect attacks
       const params = new URLSearchParams(window.location.search);
       const safeTarget = getSafeRedirectUrl(params.get("returnUrl"), "/");
       router.push(safeTarget);
@@ -173,194 +165,124 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white px-5 py-6 justify-between pb-8">
-      {/* Brand & Slogan Section matching Screen 1 */}
-      <div className="flex flex-col items-center text-center mt-4">
-        <div className="w-16 h-16 rounded-full bg-foundit-blue flex items-center justify-center text-white mb-3 shadow-float">
-          <Sparkles className="w-8 h-8" />
+    <div className="flex flex-col min-h-screen bg-white px-6 py-10 justify-between items-center text-center">
+      {/* Top spacer */}
+      <div className="w-full" />
+
+      {/* Center Gate Card matching CCE Foundit - Minimalist Gate Reference */}
+      <div className="w-full max-w-sm flex flex-col items-center my-auto">
+        {/* Minimal Bullseye Icon */}
+        <div className="w-12 h-12 rounded-full border border-zinc-200/90 flex items-center justify-center mb-6 bg-white shadow-subtle">
+          <div className="w-3.5 h-3.5 rounded-full bg-[#1A1A1A]" />
         </div>
 
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          Foundit
+        {/* Identity Headings */}
+        <h1 className="text-3xl font-bold tracking-tight text-[#1A1A1A]">
+          foundit
         </h1>
+        <p className="mt-2 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
+          Christ College of Engineering
+        </p>
+        <p className="mt-1 text-xs text-zinc-400">
+          Campus property recovery registry
+        </p>
 
-        <div className="mt-2 text-xs text-slate-500 font-normal leading-relaxed">
-          <p>Lost something? Found something?</p>
-          <p className="font-semibold text-slate-700">Let&apos;s get it back.</p>
-        </div>
-      </div>
-
-      {/* Main Authentication Card */}
-      <div className="my-6 flex flex-col gap-4 max-w-sm mx-auto w-full">
+        {/* Error notification if present */}
         {error && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+          <div className="mt-6 w-full p-3.5 rounded-xl bg-red-50/80 border border-red-200/80 text-xs text-red-700 flex items-start gap-2.5 text-left">
+            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
             <span className="leading-relaxed">{error}</span>
           </div>
         )}
 
-        {/* Primary Action: Google OAuth */}
-        <div className="flex flex-col gap-2">
+        {/* Primary Action: Google OAuth Button */}
+        <div className="mt-8 w-full">
           <button
             type="button"
             id="google-signin-btn"
             onClick={handleGoogleLogin}
             disabled={isGoogleLoading || isLoading}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm shadow-subtle transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foundit-blue"
+            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-zinc-200/90 bg-white hover:bg-zinc-50/80 hover:border-zinc-300 text-zinc-800 font-medium text-sm shadow-subtle transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900"
           >
             {isGoogleLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-slate-600" />
+              <Loader2 className="w-4 h-4 animate-spin text-zinc-600" />
             ) : (
               <GoogleIcon />
             )}
             <span>Continue with Google</span>
           </button>
-          <p className="text-[11px] text-slate-400 text-center">
-            Sign in with your personal or student Gmail account
+        </div>
+
+        {/* Institutional Realm Notice */}
+        <div className="mt-10 flex flex-col items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-semibold tracking-wider uppercase">
+            <Lock className="w-3 h-3 text-zinc-500" />
+            <span>Institutional Realm</span>
+          </div>
+          <p className="text-xs text-zinc-500 max-w-xs leading-relaxed mt-1">
+            Authorized access restricted to verified{" "}
+            <span className="font-medium text-zinc-700">@cce.edu.in</span> accounts.
           </p>
         </div>
 
-        {/* Evaluation Personas Drawer / Accordion */}
+        {/* Safe Local Dev Personas Accordion (Disabled in production) */}
         {demoAuthEnabled && (
-          <div className="pt-2 border-t border-slate-100 flex flex-col gap-3">
+          <div className="mt-8 pt-4 border-t border-zinc-100 w-full text-left">
             <button
               type="button"
               id="toggle-demo-accounts-btn"
               onClick={() => setShowDemoSelector(!showDemoSelector)}
-              className="flex items-center justify-between text-xs text-slate-500 hover:text-slate-800 py-1 transition-colors"
+              className="flex items-center justify-between w-full text-[11px] text-zinc-400 hover:text-zinc-700 py-1 transition-colors"
             >
-              <span className="font-medium">
-                {showDemoSelector
-                  ? "Hide evaluation personas"
-                  : "Or continue with local evaluation personas..."}
-              </span>
+              <span>Development test personas</span>
               {showDemoSelector ? (
-                <ChevronUp className="w-4 h-4 text-slate-400" />
+                <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
               )}
             </button>
 
             {showDemoSelector && (
-              <div className="flex flex-col gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100 animate-fadeIn">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    Local Test Personas
-                  </span>
-                  <span className="text-[10px] text-slate-400">Server Enforced</span>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  {demoAccounts.map((account) => {
-                    const Icon = account.icon;
-                    const isSelected = !useCustom && selectedEmail === account.email;
-
-                    return (
-                      <button
-                        key={account.email}
-                        type="button"
-                        id={`login-btn-${account.email.split("@")[0].replace(".", "-")}`}
-                        onClick={() => {
-                          setUseCustom(false);
-                          setSelectedEmail(account.email);
-                          handleDemoLogin(account.email);
-                        }}
-                        disabled={isLoading || isGoogleLoading}
-                        className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all ${
-                          isSelected
-                            ? "border-foundit-blue bg-white shadow-subtle ring-1 ring-foundit-blue/20"
-                            : "border-slate-200/80 bg-white/70 hover:bg-white"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                              account.role === "admin"
-                                ? "bg-slate-900 text-white"
-                                : "bg-blue-100 text-foundit-blue"
-                            }`}
-                          >
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-semibold text-xs text-slate-900 truncate">
-                              {account.name}
-                            </span>
-                            <span className="text-[10px] text-slate-500 truncate">
-                              {account.email}
-                            </span>
-                          </div>
-                        </div>
-
-                        <span
-                          className={`text-[9px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${
-                            account.role === "admin"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {account.badge}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Custom email option */}
-                <div className="pt-1">
-                  {useCustom ? (
-                    <div className="flex flex-col gap-2">
-                      <Input
-                        label="Custom College Email"
-                        placeholder="name@college.ac.in"
-                        type="email"
-                        value={customEmail}
-                        onChange={(e) => setCustomEmail(e.target.value)}
-                      />
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          fullWidth
-                          isLoading={isLoading}
-                          onClick={() => handleDemoLogin(customEmail)}
-                        >
-                          Sign In as Custom User
-                        </Button>
-                        <button
-                          type="button"
-                          onClick={() => setUseCustom(false)}
-                          className="text-[10px] text-slate-500 hover:text-slate-800 underline"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
+              <div className="flex flex-col gap-2 mt-2 p-2.5 rounded-xl bg-zinc-50 border border-zinc-200/80">
+                {demoAccounts.map((account) => {
+                  const Icon = account.icon;
+                  return (
                     <button
+                      key={account.email}
                       type="button"
-                      onClick={() => setUseCustom(true)}
-                      className="text-[11px] text-foundit-blue hover:underline text-left font-medium"
+                      disabled={isLoading}
+                      onClick={() => handleDemoLogin(account.email)}
+                      className="flex items-center justify-between p-2 rounded-lg bg-white border border-zinc-200/60 hover:border-zinc-300 text-left transition-colors"
                     >
-                      Or enter another seeded test email...
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-md bg-zinc-100 flex items-center justify-center text-zinc-700">
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs font-semibold text-zinc-800">
+                            {account.name}
+                          </span>
+                          <span className="text-[10px] text-zinc-400">
+                            {account.email}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-zinc-500 font-medium">
+                        {account.badge}
+                      </span>
                     </button>
-                  )}
-                </div>
+                  );
+                })}
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Security Disclaimer Section */}
-      <div className="flex flex-col gap-3 max-w-sm mx-auto w-full">
-        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 leading-tight">
-          <Info className="w-3.5 h-3.5 text-slate-400 flex-shrink-0 mt-0.5" />
-          <span>
-            <strong>Secure Session Architecture:</strong> Sessions are cryptographically signed with jose and stored in HttpOnly, SameSite cookies. Student roles cannot be escalated from the client.
-          </span>
-        </div>
-      </div>
+      {/* Footer Accreditation Note */}
+      <footer className="w-full text-center text-[11px] text-zinc-400 tracking-wide mt-8">
+        Autonomous • IRCCS Affiliated
+      </footer>
     </div>
   );
 }

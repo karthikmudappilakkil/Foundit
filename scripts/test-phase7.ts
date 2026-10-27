@@ -266,8 +266,10 @@ async function runPhase7Tests() {
 
   console.log("\n--- Suite 3: Item Details & Security Invariants ---");
 
-  // 15. Item detail includes reportedById
-  const itemGet = await fetch(`${BASE_URL}/api/items/${testItemId}`);
+  // 15. Item detail includes reportedById (authenticated student)
+  const itemGet = await fetch(`${BASE_URL}/api/items/${testItemId}`, {
+    headers: { Cookie: cookieStudent1 },
+  });
   assert(itemGet.status === 200, "GET /api/items/[id] returns 200 OK");
   const getItemData = await itemGet.json();
   assert(getItemData.item.reportedById === student1.id, "Serialized item includes reportedById");
@@ -276,22 +278,28 @@ async function runPhase7Tests() {
 
   console.log("\n--- Suite 4: Browse Filtering with Type Toggle ---");
 
-  // 16. Browse items by type=found
-  const foundItemsRes = await fetch(`${BASE_URL}/api/items?type=found`);
+  // 16. Browse items by type=found (authenticated student)
+  const foundItemsRes = await fetch(`${BASE_URL}/api/items?type=found`, {
+    headers: { Cookie: cookieStudent1 },
+  });
   assert(foundItemsRes.status === 200, "GET /api/items?type=found returns 200 OK");
   const foundItemsData = await foundItemsRes.json();
   const allFound = foundItemsData.items.every((i: any) => i.type === "found");
   assert(allFound, "All returned items with type=found have type === 'found'");
 
-  // 17. Browse items by type=lost
-  const lostItemsRes = await fetch(`${BASE_URL}/api/items?type=lost`);
+  // 17. Browse items by type=lost (authenticated student)
+  const lostItemsRes = await fetch(`${BASE_URL}/api/items?type=lost`, {
+    headers: { Cookie: cookieStudent1 },
+  });
   assert(lostItemsRes.status === 200, "GET /api/items?type=lost returns 200 OK");
   const lostItemsData = await lostItemsRes.json();
   const allLost = lostItemsData.items.every((i: any) => i.type === "lost");
   assert(allLost, "All returned items with type=lost have type === 'lost'");
 
-  // 18. Browse items with type=all
-  const allItemsRes = await fetch(`${BASE_URL}/api/items?type=all`);
+  // 18. Browse items with type=all (authenticated student)
+  const allItemsRes = await fetch(`${BASE_URL}/api/items?type=all`, {
+    headers: { Cookie: cookieStudent1 },
+  });
   assert(allItemsRes.status === 200, "GET /api/items?type=all returns 200 OK");
 
   // Clean up isolated test records

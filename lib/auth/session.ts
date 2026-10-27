@@ -106,6 +106,7 @@ export async function clearSessionCookie(response?: any): Promise<void> {
     sameSite: "lax" as const,
     path: "/",
     maxAge: 0,
+    expires: new Date(0),
   };
 
   try {

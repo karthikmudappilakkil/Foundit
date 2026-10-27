@@ -15,7 +15,7 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
-  Shield,
+  ShieldCheck,
   FileImage,
   Lock,
   Loader2,
@@ -51,6 +51,10 @@ export default function SubmitClaimPage() {
     async function loadItem() {
       try {
         const res = await fetch(`/api/items/${itemId}`);
+        if (res.status === 401) {
+          window.location.href = `/login?returnUrl=${encodeURIComponent(`/items/${itemId}/claim`)}`;
+          return;
+        }
         if (!res.ok) {
           throw new Error("Item not found or unavailable for claim");
         }
@@ -105,6 +109,10 @@ export default function SubmitClaimPage() {
     async function checkUser() {
       try {
         const res = await fetch("/api/auth/me");
+        if (res.status === 401) {
+          window.location.href = `/login?returnUrl=${encodeURIComponent(`/items/${itemId}/claim`)}`;
+          return;
+        }
         if (res.ok) {
           const data = await res.json();
           if (data.user?.role === "student") {
@@ -184,6 +192,11 @@ export default function SubmitClaimPage() {
         body: formPayload,
       });
 
+      if (res.status === 401) {
+        window.location.href = `/login?returnUrl=${encodeURIComponent(`/items/${itemId}/claim`)}`;
+        return;
+      }
+
       const data = await res.json();
 
       if (!res.ok) {
@@ -199,10 +212,10 @@ export default function SubmitClaimPage() {
 
   if (isLoadingItem) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
-        <TopAppBar title="Submit Ownership Claim" variant="subpage" showBack backHref="/browse" />
-        <div className="flex flex-col items-center justify-center flex-1 py-16 gap-3 text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin text-foundit-blue" />
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
+        <TopAppBar title="Ownership Claim" variant="subpage" showBack backHref="/browse" />
+        <div className="flex flex-col items-center justify-center flex-1 py-16 gap-3 text-zinc-400">
+          <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
           <span className="text-xs">Loading item verification data...</span>
         </div>
       </div>
@@ -211,14 +224,14 @@ export default function SubmitClaimPage() {
 
   if (itemError || !item) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
         <TopAppBar title="Item Not Found" variant="subpage" showBack backHref="/browse" />
         <div className="p-6 flex flex-col items-center justify-center flex-1 text-center gap-4">
-          <AlertCircle className="w-10 h-10 text-rose-500" />
-          <h2 className="text-lg font-bold text-slate-900">Unavailable for Claim</h2>
-          <p className="text-xs text-slate-500 max-w-xs">{itemError || "This item could not be retrieved."}</p>
+          <AlertCircle className="w-8 h-8 text-zinc-700" />
+          <h2 className="text-base font-bold text-zinc-900">Unavailable for Claim</h2>
+          <p className="text-xs text-zinc-500 max-w-xs">{itemError || "This item could not be retrieved."}</p>
           <Link href="/browse">
-            <Button variant="primary">Back to Browse</Button>
+            <Button variant="primary">Back to Registry</Button>
           </Link>
         </div>
       </div>
@@ -227,30 +240,30 @@ export default function SubmitClaimPage() {
 
   if (claimBlocked) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
         <TopAppBar title="Ownership Claim" variant="subpage" showBack backHref={`/items/${itemId}`} />
         <main className="p-6 flex flex-col items-center text-center justify-center flex-1 gap-5">
-          <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
-            <AlertCircle className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-2xl bg-zinc-100 flex items-center justify-center text-zinc-700 border border-zinc-200">
+            <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+          <h2 className="text-lg font-bold text-zinc-900 tracking-tight">
             Claim Unavailable
           </h2>
-          <p className="text-xs text-slate-600 max-w-xs leading-relaxed">
+          <p className="text-xs text-zinc-600 max-w-xs leading-relaxed">
             {claimBlocked.message}
           </p>
-          <div className="flex flex-col gap-2.5 w-full max-w-xs pt-4">
+          <div className="flex flex-col gap-2 w-full max-w-xs pt-3">
             {claimBlocked.reason === "pending" || claimBlocked.reason === "approved" ? (
               <Link href="/activity?tab=claims" className="w-full">
                 <Button variant="primary" fullWidth size="md">
-                  View My Claims in Activity
+                  View My Claims
                 </Button>
               </Link>
             ) : null}
             {claimBlocked.reason === "enrollment_unverified" ? (
               <Link href="/profile" className="w-full">
                 <Button variant="primary" fullWidth size="md">
-                  View Room 102 Verification Instructions
+                  Room 102 Verification Notice
                 </Button>
               </Link>
             ) : null}
@@ -268,45 +281,45 @@ export default function SubmitClaimPage() {
   // Success view
   if (submittedClaim) {
     return (
-      <div className="flex flex-col min-h-screen bg-white">
+      <div className="flex flex-col min-h-screen bg-zinc-50/50">
         <TopAppBar title="Claim Submitted" variant="subpage" showBack backHref={`/items/${item.id}`} />
 
-        <main className="p-6 flex flex-col items-center text-center justify-between flex-1 gap-6">
-          <div className="flex flex-col items-center mt-8">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-              <CheckCircle2 className="w-9 h-9" />
+        <main className="p-6 flex flex-col items-center text-center justify-between flex-1 gap-6 pb-12">
+          <div className="flex flex-col items-center mt-6 w-full max-w-sm">
+            <div className="w-14 h-14 rounded-2xl bg-zinc-900 text-white flex items-center justify-center mb-4">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
 
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-900 tracking-tight">
               Claim Pending Review
             </h1>
 
-            <p className="text-xs text-slate-500 mt-2 max-w-xs leading-relaxed">
-              Your ownership claim for <strong>{item.name}</strong> has been registered with campus safety administrators.
+            <p className="text-xs text-zinc-500 mt-2 max-w-xs leading-relaxed">
+              Your ownership claim for <strong>{item.name}</strong> has been registered with Campus Security administrators.
             </p>
 
-            <div className="w-full mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center gap-3.5 text-left">
+            <div className="w-full mt-6 p-4 rounded-2xl bg-white border border-zinc-200 flex items-center gap-3.5 text-left shadow-subtle">
               <CategoryIcon category={item.category} size="md" />
               <div className="flex flex-col min-w-0">
-                <span className="text-sm font-semibold text-slate-900 truncate">
+                <span className="text-sm font-semibold text-zinc-900 truncate">
                   {item.name}
                 </span>
-                <span className="text-xs text-slate-500">
-                  Status: <strong className="text-amber-600 font-semibold">Pending Verification</strong>
+                <span className="text-xs text-zinc-500">
+                  Status: <strong className="text-zinc-900 font-semibold">Under Verification</strong>
                 </span>
               </div>
             </div>
 
-            <div className="w-full mt-3 p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900/80 text-left flex items-start gap-2">
-              <Shield className="w-4 h-4 text-foundit-blue flex-shrink-0 mt-0.5" />
-              <span>
-                Campus administrators will cross-reference your answers with the item. You will be notified once a determination is made.
+            <div className="w-full mt-3 p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-[11px] text-zinc-600 text-left flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-zinc-800 flex-shrink-0 mt-0.5" />
+              <span className="leading-relaxed">
+                Campus administrators will cross-reference your answers with the item. You will be notified in your Activity feed once verified.
               </span>
             </div>
           </div>
 
-          <div className="w-full flex flex-col gap-2.5 pb-6">
-            <Link href="/activity" className="w-full">
+          <div className="w-full max-w-sm flex flex-col gap-2 pt-4">
+            <Link href="/activity?tab=claims" className="w-full">
               <Button variant="primary" fullWidth size="lg">
                 View My Claims
               </Button>
@@ -314,7 +327,7 @@ export default function SubmitClaimPage() {
 
             <Link href="/" className="w-full">
               <Button variant="secondary" fullWidth size="md">
-                Return to Home
+                Return to Dashboard
               </Button>
             </Link>
           </div>
@@ -324,7 +337,7 @@ export default function SubmitClaimPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex flex-col min-h-screen bg-zinc-50/50">
       <TopAppBar
         title="Submit Ownership Claim"
         showBack
@@ -339,8 +352,8 @@ export default function SubmitClaimPage() {
         }}
       />
 
-      <main className="px-5 py-3 flex flex-col gap-5 flex-1">
-        {/* Stepper matching Screen 5 */}
+      <main className="px-4 py-3 flex flex-col gap-4 flex-1 pb-16">
+        {/* Stepper */}
         <Stepper
           currentStep={currentStep}
           totalSteps={3}
@@ -348,18 +361,18 @@ export default function SubmitClaimPage() {
         />
 
         {profileIncomplete && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 flex items-start justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <strong className="font-semibold text-amber-900">
+              <strong className="font-semibold text-zinc-900">
                 Student Profile Incomplete
               </strong>
-              <span className="text-[11px] text-amber-700">
+              <span className="text-[11px] text-zinc-600">
                 Please complete your department and college roll number before submitting ownership claims.
               </span>
             </div>
             <Link
               href="/profile?onboarding=true"
-              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
+              className="px-2.5 py-1 bg-zinc-900 hover:bg-black text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
             >
               Update Profile
             </Link>
@@ -367,38 +380,38 @@ export default function SubmitClaimPage() {
         )}
 
         {/* Target item indicator banner */}
-        <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+        <div className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-zinc-200 shadow-subtle">
           <CategoryIcon category={item.category} size="sm" />
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold text-slate-900 truncate">
+            <span className="text-xs font-bold text-zinc-900 truncate">
               Claiming: {item.name}
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-zinc-500">
               Found at {item.location}
             </span>
           </div>
         </div>
 
         {errorMessage && (
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-500 flex-shrink-0 mt-0.5" />
+          <div className="p-3 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-800 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        {/* ─── Step 1: Your Claim Details matching Screen 5 ─── */}
+        {/* ─── Step 1: Your Claim Details ─── */}
         {currentStep === 1 && (
-          <form onSubmit={handleNextFromStep1} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">
+          <form onSubmit={handleNextFromStep1} className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">
                 1. Your Claim Details
               </h2>
-              <span className="text-[11px] text-slate-400">Step 1 of 3</span>
+              <span className="text-[11px] text-zinc-400">Step 1 of 3</span>
             </div>
 
             <Textarea
               label="Describe your item *"
-              placeholder="Provide specific details about the item. (e.g. model, color, stickers, accessories, etc.)"
+              placeholder="Provide specific details about the item (e.g. model, color, stickers, accessories, condition)"
               rows={4}
               value={descriptionProof}
               onChange={(e) => setDescriptionProof(e.target.value)}
@@ -407,18 +420,18 @@ export default function SubmitClaimPage() {
 
             <Input
               label="Where and when did you lose it? (Optional)"
-              placeholder="Tell us when and where you think you lost it."
+              placeholder="Tell us when and where you think you lost it"
               value={lossDateLocation}
               onChange={(e) => setLossDateLocation(e.target.value)}
             />
 
-            {/* Optional Pre-loss Photo Upload matching Screen 5 */}
+            {/* Optional Pre-loss Photo Upload */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-800">
+              <label className="text-xs font-semibold text-zinc-800">
                 Upload a previous photo (optional)
               </label>
 
-              <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/70 hover:bg-slate-100/50 cursor-pointer transition-colors text-center">
+              <label className="flex flex-col items-center justify-center p-5 border border-dashed border-zinc-300 rounded-xl bg-zinc-50/70 hover:bg-zinc-100/50 cursor-pointer transition-colors text-center">
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -426,33 +439,33 @@ export default function SubmitClaimPage() {
                   className="hidden"
                 />
                 {evidencePhoto ? (
-                  <div className="flex items-center gap-2 text-foundit-blue text-xs font-semibold">
-                    <FileImage className="w-5 h-5 text-foundit-blue" />
+                  <div className="flex items-center gap-2 text-zinc-900 text-xs font-semibold">
+                    <FileImage className="w-4 h-4 text-zinc-700" />
                     <span>{evidencePhoto.name}</span>
-                    <span className="text-slate-400 text-[10px]">
+                    <span className="text-zinc-400 text-[10px]">
                       ({(evidencePhoto.size / 1024).toFixed(0)} KB)
                     </span>
                   </div>
                 ) : (
                   <>
-                    <div className="w-10 h-10 rounded-full bg-blue-50 text-foundit-blue flex items-center justify-center mb-2">
-                      <Upload className="w-5 h-5" />
+                    <div className="w-9 h-9 rounded-full bg-zinc-200/80 text-zinc-700 flex items-center justify-center mb-1.5">
+                      <Upload className="w-4 h-4" />
                     </div>
-                    <span className="text-xs text-slate-500 mb-1 leading-snug max-w-xs">
-                      Add a photo from before it was lost <br />
-                      <strong className="text-slate-700">(only visible to administrators)</strong>
+                    <span className="text-xs text-zinc-500 mb-1 leading-snug max-w-xs">
+                      Attach photo before item was lost <br />
+                      <strong className="text-zinc-700 font-medium">(strictly private to administrators)</strong>
                     </span>
-                    <span className="text-xs font-semibold text-foundit-blue hover:underline mt-1">
-                      Choose Photo
+                    <span className="text-xs font-semibold text-zinc-900 underline mt-1">
+                      Choose file
                     </span>
                   </>
                 )}
               </label>
             </div>
 
-            <div className="pt-4">
+            <div className="pt-2">
               <Button type="submit" variant="primary" fullWidth size="lg">
-                <span>Next</span>
+                <span>Continue</span>
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -461,12 +474,12 @@ export default function SubmitClaimPage() {
 
         {/* ─── Step 2: Verification Questions ─── */}
         {currentStep === 2 && (
-          <form onSubmit={handleNextFromStep2} className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">
+          <form onSubmit={handleNextFromStep2} className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">
                 2. Ownership Verification Proof
               </h2>
-              <span className="text-[11px] text-slate-400">Step 2 of 3</span>
+              <span className="text-[11px] text-zinc-400">Step 2 of 3</span>
             </div>
 
             <Textarea
@@ -477,14 +490,14 @@ export default function SubmitClaimPage() {
               onChange={(e) => setIdentifyingMarkers(e.target.value)}
             />
 
-            <div className="p-3.5 rounded-2xl bg-slate-100 border border-slate-200/80 text-[11px] text-slate-600 flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-slate-700 flex-shrink-0 mt-0.5" />
-              <span>
-                <strong>Confidential Verification:</strong> Answers are checked on the server and are strictly never sent to the browser or made public.
+            <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-[11px] text-zinc-600 flex items-start gap-2.5">
+              <Lock className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
+              <span className="leading-relaxed">
+                <strong>Confidential Verification:</strong> Answers are checked on the server and are strictly never sent to other students or made public.
               </span>
             </div>
 
-            <div className="flex gap-2.5 pt-4">
+            <div className="flex gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="secondary"
@@ -505,26 +518,26 @@ export default function SubmitClaimPage() {
 
         {/* ─── Step 3: Review & Submit ─── */}
         {currentStep === 3 && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">3. Review & Submit</h2>
-              <span className="text-[11px] text-slate-400">Step 3 of 3</span>
+          <div className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-zinc-200 shadow-subtle">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-100">
+              <h2 className="text-sm font-bold text-zinc-900">3. Review & Submit</h2>
+              <span className="text-[11px] text-zinc-400">Step 3 of 3</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col gap-3">
+            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <CategoryIcon category={item.category} size="lg" />
+                <CategoryIcon category={item.category} size="md" />
                 <div className="flex flex-col min-w-0">
-                  <span className="text-base font-bold text-slate-900 truncate">
+                  <span className="text-sm font-bold text-zinc-900 truncate">
                     {item.name}
                   </span>
-                  <span className="text-xs text-slate-500 capitalize">
+                  <span className="text-xs text-zinc-500 capitalize">
                     {item.category.replace(/_/g, " ")} · Found Item
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-slate-600 leading-relaxed border-t border-slate-200/60 pt-2.5">
+              <div className="text-xs text-zinc-600 leading-relaxed border-t border-zinc-200 pt-2.5">
                 <p>
                   <strong>Claimant Statement:</strong> {descriptionProof}
                 </p>
@@ -534,14 +547,14 @@ export default function SubmitClaimPage() {
                   </p>
                 )}
                 {evidencePhoto && (
-                  <p className="mt-1 text-emerald-700 font-medium">
+                  <p className="mt-1 text-zinc-900 font-medium">
                     ✓ Pre-loss photo evidence attached (Private Admin Access)
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex gap-2.5 pt-4">
+            <div className="flex gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="secondary"

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { TopAppBar } from "@/components/navigation/TopAppBar";
 import { CategoryIcon } from "@/components/icons/CategoryIcon";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -15,7 +15,7 @@ import {
   MapPin,
   Tag,
   FileText,
-  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 
 interface ItemDetailsPageProps {
@@ -27,11 +27,12 @@ interface ItemDetailsPageProps {
 export const revalidate = 0;
 
 export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) {
-  const [item, currentUser] = await Promise.all([
-    getItemById(params.id),
-    getCurrentUser(),
-  ]);
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    redirect(`/login?returnUrl=${encodeURIComponent(`/items/${params.id}`)}`);
+  }
 
+  const item = await getItemById(params.id);
   if (!item) {
     notFound();
   }
@@ -40,34 +41,32 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
   let userClaimId: string | null = null;
   let hasApprovedClaimByOther = false;
 
-  if (currentUser) {
-    await connectToDatabase();
-    const [userClaim, approvedClaim] = await Promise.all([
-      Claim.findOne({ itemId: item.id, claimantId: currentUser.id })
-        .sort({ createdAt: -1 })
-        .lean(),
-      Claim.findOne({ itemId: item.id, status: "approved" }).lean(),
-    ]);
+  await connectToDatabase();
+  const [userClaim, approvedClaim] = await Promise.all([
+    Claim.findOne({ itemId: item.id, claimantId: currentUser.id })
+      .sort({ createdAt: -1 })
+      .lean(),
+    Claim.findOne({ itemId: item.id, status: "approved" }).lean(),
+  ]);
 
-    if (userClaim) {
-      userClaimStatus = userClaim.status as any;
-      userClaimId = userClaim._id.toString();
-    }
-
-    if (approvedClaim && approvedClaim.claimantId.toString() !== currentUser.id) {
-      hasApprovedClaimByOther = true;
-    }
+  if (userClaim) {
+    userClaimStatus = userClaim.status as any;
+    userClaimId = userClaim._id.toString();
   }
 
-  const isReporter = !!(currentUser && item.reportedById && currentUser.id === item.reportedById);
-  const isAdmin = currentUser?.role === "admin";
-  const isEnrollmentVerified = isAdmin || currentUser?.enrollmentStatus === "in_person_verified";
+  if (approvedClaim && approvedClaim.claimantId.toString() !== currentUser.id) {
+    hasApprovedClaimByOther = true;
+  }
+
+  const isReporter = !!(item.reportedById && currentUser.id === item.reportedById);
+  const isAdmin = currentUser.role === "admin";
+  const isEnrollmentVerified = isAdmin || currentUser.enrollmentStatus === "in_person_verified";
   const isFoundItem = item.type === "found";
   const formattedDate = formatItemDateTime(item.itemDate);
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
-      {/* Top App Bar with back arrow and options menu matching Screen 4 */}
+    <div className="flex flex-col min-h-screen bg-zinc-50/50">
+      {/* Top App Bar with back navigation */}
       <TopAppBar
         variant="subpage"
         showBack
@@ -75,82 +74,87 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
         actions={<ItemShareButton itemName={item.name} />}
       />
 
-      <main className="px-5 py-3 flex flex-col gap-6 flex-1 pb-28">
-        {/* Large Neutral Placeholder Media Container matching Screen 4 */}
-        {/* MANDATORY PRIVACY: Strictly renders neutral category silhouette, NEVER original item photos */}
+      <main className="px-4 py-3 flex flex-col gap-4 flex-1 pb-32">
+        {/* Large Neutral Placeholder Media Container */}
+        {/* MANDATORY PRIVACY: Strictly renders neutral category silhouette, NEVER original item photos to students */}
         <section
-          className="w-full flex items-center justify-center py-8 bg-slate-50/80 rounded-3xl border border-slate-100"
+          className="w-full flex items-center justify-center py-10 bg-white rounded-2xl border border-zinc-200 shadow-subtle"
           aria-label="Item category illustration"
         >
-          <div className="w-36 h-36 rounded-3xl bg-slate-100 flex items-center justify-center shadow-subtle border border-slate-200/60">
+          <div className="w-24 h-24 rounded-2xl bg-zinc-100 flex items-center justify-center border border-zinc-200">
             <CategoryIcon category={item.category} size="xl" />
           </div>
         </section>
 
-        {/* Item Title and Status Badge matching Screen 4 */}
-        <section className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {item.name}
-          </h1>
+        {/* Item Title and Status Badge */}
+        <section className="flex items-start justify-between gap-3 pt-1">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900">
+              {item.name}
+            </h1>
+            <span className="text-xs text-zinc-500 font-medium">
+              Registered ID: {item.id.slice(-8).toUpperCase()}
+            </span>
+          </div>
           <StatusBadge
             status={item.type === "found" ? "found" : "lost"}
-            className="text-xs px-3 py-1 font-semibold"
+            className="text-xs px-2.5 py-1 font-semibold"
           />
         </section>
 
-        {/* Item Metadata List matching Screen 4 */}
-        <section className="flex flex-col divide-y divide-slate-100 border-y border-slate-100">
+        {/* Item Metadata List in Clean Institutional Card */}
+        <section className="bg-white rounded-2xl border border-zinc-200 p-4 divide-y divide-zinc-100 shadow-subtle">
           {/* Date Row */}
-          <div className="flex items-start gap-3.5 py-3.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 py-3 first:pt-0">
+            <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
               <Calendar className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs text-slate-400 font-medium">
-                {isFoundItem ? "Found on" : "Lost on"}
+              <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">
+                {isFoundItem ? "Date Logged" : "Date Lost"}
               </span>
-              <span className="text-sm font-semibold text-slate-800 mt-0.5">
+              <span className="text-xs font-semibold text-zinc-900 mt-0.5">
                 {formattedDate}
               </span>
             </div>
           </div>
 
           {/* Location Row */}
-          <div className="flex items-start gap-3.5 py-3.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 py-3">
+            <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
               <MapPin className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs text-slate-400 font-medium">Location</span>
-              <span className="text-sm font-semibold text-slate-800 mt-0.5">
+              <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">Campus Location</span>
+              <span className="text-xs font-semibold text-zinc-900 mt-0.5">
                 {item.location}
               </span>
             </div>
           </div>
 
           {/* Category Row */}
-          <div className="flex items-start gap-3.5 py-3.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 py-3">
+            <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
               <Tag className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs text-slate-400 font-medium">Category</span>
-              <span className="text-sm font-semibold text-slate-800 capitalize mt-0.5">
+              <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">Category</span>
+              <span className="text-xs font-semibold text-zinc-900 capitalize mt-0.5">
                 {item.category.replace(/_/g, " ")}
               </span>
             </div>
           </div>
 
           {/* Description Row */}
-          <div className="flex items-start gap-3.5 py-3.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 py-3 last:pb-0">
+            <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
               <FileText className="w-4 h-4" />
             </div>
             <div className="flex flex-col flex-1">
-              <span className="text-xs text-slate-400 font-medium">
-                Description
+              <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">
+                Public Description
               </span>
-              <p className="text-xs leading-relaxed text-slate-700 mt-1 whitespace-pre-wrap">
+              <p className="text-xs leading-relaxed text-zinc-700 mt-1 whitespace-pre-wrap">
                 {item.description}
               </p>
             </div>
@@ -158,15 +162,15 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
         </section>
 
         {/* Student Privacy Notice */}
-        <section className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500">
-          <ShieldAlert className="w-4 h-4 text-slate-400 flex-shrink-0" />
-          <span>
-            To prevent false claims, original item photos and serial numbers are kept strictly confidential by campus administrators.
+        <section className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-100/90 border border-zinc-200 text-[11px] text-zinc-600">
+          <ShieldCheck className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
+          <span className="leading-relaxed">
+            Institutional Privacy: Serial numbers and original photo uploads are restricted to Campus Security Administrators to safeguard against fraud.
           </span>
         </section>
       </main>
 
-      {/* Contextual Bottom Action Bar matching Screen 4 and user role */}
+      {/* Contextual Bottom Action Bar */}
       <ItemDetailFooter
         itemId={item.id}
         itemName={item.name}

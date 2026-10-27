@@ -28,25 +28,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-semibold rounded-2xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foundit-blue focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]";
+      "inline-flex items-center justify-center font-medium rounded-xl transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]";
 
     const sizeStyles = {
-      sm: "py-2 px-3.5 text-xs",
-      md: "py-3 px-5 text-sm",
-      lg: "py-3.5 px-6 text-base shadow-sm",
+      sm: "py-1.5 px-3 text-xs",
+      md: "py-2.5 px-4 text-sm",
+      lg: "py-3 px-5 text-sm font-semibold",
     };
 
     const variantStyles = {
       primary:
-        "bg-foundit-blue text-white hover:bg-foundit-blue-700 active:bg-foundit-blue-700 shadow-sm",
+        "bg-[#1A1A1A] text-white hover:bg-zinc-800 active:bg-black",
       secondary:
-        "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+        "bg-white border border-zinc-200 text-zinc-800 hover:bg-zinc-50 hover:border-zinc-300",
       outline:
-        "bg-transparent border border-foundit-blue text-foundit-blue hover:bg-blue-50/50",
+        "bg-transparent border border-zinc-300 text-zinc-800 hover:bg-zinc-50",
       ghost:
-        "bg-transparent text-foundit-blue hover:bg-blue-50/50 font-medium",
+        "bg-transparent text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100",
       danger:
-        "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-700 shadow-sm",
+        "bg-red-600 text-white hover:bg-red-700 active:bg-red-800",
     };
 
     const widthStyle = fullWidth ? "w-full" : "";
