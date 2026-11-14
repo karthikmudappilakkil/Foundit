@@ -45,13 +45,14 @@ Copy the environment template and verify your connection string:
 cp .env.example .env.local
 ```
 
-Default `.env.local`:
-```env
-MONGODB_URI=mongodb://127.0.0.1:27017/foundit
-SESSION_SECRET=c28f3a8b4d9e1207e59b208c1a6f8392e4d0b1a7c5e93f18b2d4c6e8a0f2b4d6
-SECURE_STORAGE_PATH=./storage/secure-uploads
-NODE_ENV=development
+After copying the template, set a local MongoDB connection string and generate a unique session secret. Do not reuse a sample or commit your `.env.local` file.
+
+Generate a secret with:
+```bash
+openssl rand -base64 32
 ```
+
+Set the generated value as `SESSION_SECRET` in `.env.local`. Keep the other environment variables from `.env.example` and update their placeholder values as needed.
 
 ### 4. Install Dependencies & Seed Database
 ```bash
