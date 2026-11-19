@@ -51,16 +51,16 @@ export function ProfileInstallCard() {
 
           <div className="flex flex-col min-w-0 pr-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-xs sm:text-sm font-bold text-zinc-900 tracking-tight">
+              <h2 className="text-sm sm:text-base font-bold text-zinc-900 tracking-tight">
                 Install Foundit
               </h2>
               {isInstalled && (
-                <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200">
                   Installed
                 </span>
               )}
             </div>
-            <p className="text-[11px] sm:text-xs text-zinc-500 leading-relaxed mt-0.5">
+            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed mt-0.5">
               Install Foundit on your device for quick access from your home screen.
             </p>
           </div>

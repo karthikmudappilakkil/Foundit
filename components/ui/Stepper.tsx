@@ -27,7 +27,7 @@ export const Stepper: React.FC<StepperProps> = ({
             <React.Fragment key={step}>
               <li className="relative flex flex-col items-center">
                 <div
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-all ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                     isCurrent
                       ? "bg-[#1A1A1A] text-white ring-2 ring-zinc-300"
                       : isCompleted
@@ -37,7 +37,7 @@ export const Stepper: React.FC<StepperProps> = ({
                   aria-current={isCurrent ? "step" : undefined}
                 >
                   {isCompleted ? (
-                    <Check className="w-3 h-3 stroke-[2.5]" />
+                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                   ) : (
                     <span>{step}</span>
                   )}
@@ -45,12 +45,12 @@ export const Stepper: React.FC<StepperProps> = ({
 
                 {stepLabels && stepLabels[index] && (
                   <span
-                    className={`text-[10px] mt-1 tracking-tight font-medium ${
+                    className={`text-xs mt-1.5 tracking-tight ${
                       isCurrent
                         ? "text-zinc-900 font-bold"
                         : isCompleted
-                        ? "text-zinc-700"
-                        : "text-zinc-400"
+                        ? "text-zinc-700 font-semibold"
+                        : "text-zinc-400 font-medium"
                     }`}
                   >
                     {stepLabels[index]}

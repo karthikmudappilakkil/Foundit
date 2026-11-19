@@ -237,7 +237,7 @@ export default function ProfilePage() {
         unreadNotificationsCount={unreadCount}
       />
 
-      <main className="max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-4 sm:gap-6 flex-1 pb-24 md:pb-12">
+      <main className="max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-4 sm:gap-6 flex-1 pb-28 sm:pb-16 md:pb-12">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-12 gap-3 text-zinc-400">
             <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
@@ -292,13 +292,13 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-zinc-200 shadow-subtle">
-              <div className="w-12 h-12 rounded-full bg-[#1A1A1A] text-white font-bold text-sm flex items-center justify-center flex-shrink-0">
+            <div className="flex items-center gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200/90 shadow-subtle">
+              <div className="w-14 h-14 rounded-full bg-[#1A1A1A] text-white font-bold text-base flex items-center justify-center flex-shrink-0 shadow-subtle">
                 {user.avatarInitials}
               </div>
               <div className="flex flex-col min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-zinc-900 text-sm truncate">
+                  <span className="font-bold text-zinc-900 text-base sm:text-lg truncate">
                     {user.name}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -306,44 +306,44 @@ export default function ProfilePage() {
                       type="button"
                       id="edit-profile-btn"
                       onClick={openEditModal}
-                      className="p-1 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
                       aria-label="Edit Profile Details"
                       title="Edit Profile Details"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" />
                     </button>
                     <span
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200"
+                      className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200"
                     >
                       {user.role === "admin" ? "Campus Admin" : "Student"}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-xs text-zinc-500 truncate">
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="text-xs sm:text-sm text-zinc-600 truncate font-medium">
                     {user.email}
                   </span>
                   {user.authProvider === "google" && (
-                    <span className="text-[9px] bg-zinc-100 text-zinc-600 px-1.5 py-0.2 rounded font-medium border border-zinc-200">
+                    <span className="text-[10px] bg-zinc-100 text-zinc-700 px-2 py-0.5 rounded-md font-bold border border-zinc-200">
                       Google
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-zinc-400 mt-0.5">
+                <span className="text-xs sm:text-sm text-zinc-500 mt-0.5 font-medium">
                   {user.department || "Department unassigned"} {user.year ? `· ${user.year}` : ""}
                 </span>
                 {user.role === "student" && (
-                  <div className="flex flex-col gap-0.5 mt-1 pt-1 border-t border-zinc-100">
-                    <span className="text-[11px] font-mono text-zinc-600">
+                  <div className="flex flex-col gap-1 mt-1.5 pt-1.5 border-t border-zinc-100">
+                    <span className="text-xs font-mono text-zinc-700 font-medium">
                       Roll No: {user.studentId || "Not set"}
                     </span>
-                    <span className="text-[10px] font-medium">
+                    <span className="text-xs font-medium">
                       {user.enrollmentStatus === "in_person_verified" ? (
-                        <span className="text-zinc-900 font-semibold">
+                        <span className="text-zinc-900 font-bold">
                           ✓ Physical College ID Verified (Room 102)
                         </span>
                       ) : (
-                        <span className="text-zinc-500 font-medium">
+                        <span className="text-zinc-600 font-medium">
                           ⚠ In-Person ID Check Pending (Room 102)
                         </span>
                       )}
@@ -424,24 +424,24 @@ export default function ProfilePage() {
         <ProfileInstallCard />
 
         {/* Menu Navigation Items */}
-        <div className="flex flex-col divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white shadow-subtle px-3">
+        <div className="flex flex-col divide-y divide-zinc-100 rounded-2xl border border-zinc-200/90 bg-white shadow-subtle px-3.5">
           {user && (
             <button
               type="button"
               id="profile-nav-edit"
               onClick={openEditModal}
-              className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors text-left"
+              className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors text-left active:scale-[0.99]"
             >
-              <div className="flex items-center gap-3">
-                <Edit3 className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+              <div className="flex items-center gap-3.5">
+                <Edit3 className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
                 <div className="flex flex-col">
-                  <span className="text-xs font-semibold">Edit Profile</span>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-sm font-bold text-zinc-900">Edit Profile</span>
+                  <span className="text-xs text-zinc-500">
                     Update name, department, or academic year
                   </span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+              <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
             </button>
           )}
 
@@ -449,24 +449,24 @@ export default function ProfilePage() {
             <Link
               href="/admin"
               id="profile-nav-admin"
-              className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors"
+              className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors active:scale-[0.99]"
             >
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-zinc-900" />
+              <div className="flex items-center gap-3.5">
+                <ShieldCheck className="w-4.5 h-4.5 text-zinc-900" />
                 <div className="flex flex-col">
-                  <span className="text-xs font-semibold">
+                  <span className="text-sm font-bold text-zinc-900">
                     Admin Console
                   </span>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-xs text-zinc-500">
                     Review pending claims &amp; campus inventory
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-zinc-900 text-white">
+              <div className="flex items-center gap-2">
+                <span className="text-xs uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-white">
                   Admin
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+                <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
               </div>
             </Link>
           )}
@@ -474,31 +474,31 @@ export default function ProfilePage() {
           <Link
             href="/activity"
             id="profile-nav-activity"
-            className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors"
+            className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
-              <ClipboardList className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
-              <span className="text-xs font-semibold">My Activity</span>
+            <div className="flex items-center gap-3.5">
+              <ClipboardList className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
+              <span className="text-sm font-bold text-zinc-900">My Activity</span>
             </div>
-            <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+            <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
           </Link>
 
           <Link
             href="/activity?tab=notifications"
             id="profile-nav-notifications"
-            className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors"
+            className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
-              <Bell className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
-              <span className="text-xs font-semibold">Notifications</span>
+            <div className="flex items-center gap-3.5">
+              <Bell className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
+              <span className="text-sm font-bold text-zinc-900">Notifications</span>
             </div>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <span className="min-w-[18px] h-4 px-1 rounded-full bg-zinc-900 text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="min-w-[20px] h-4.5 px-1.5 rounded-full bg-zinc-900 text-white text-xs font-bold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
-              <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+              <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
             </div>
           </Link>
 
@@ -506,26 +506,26 @@ export default function ProfilePage() {
             type="button"
             id="profile-btn-help"
             onClick={() => setShowHelpModal(true)}
-            className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors text-left"
+            className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors text-left active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
-              <HelpCircle className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
-              <span className="text-xs font-semibold">Help &amp; Office Hours</span>
+            <div className="flex items-center gap-3.5">
+              <HelpCircle className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
+              <span className="text-sm font-bold text-zinc-900">Help &amp; Office Hours</span>
             </div>
-            <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+            <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
           </button>
 
           <button
             type="button"
             id="profile-btn-privacy"
             onClick={() => setShowPrivacyModal(true)}
-            className="flex items-center justify-between py-3.5 group text-zinc-800 hover:text-black transition-colors text-left"
+            className="flex items-center justify-between py-4 group text-zinc-800 hover:text-black transition-colors text-left active:scale-[0.99]"
           >
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
-              <span className="text-xs font-semibold">Privacy &amp; Security Standards</span>
+            <div className="flex items-center gap-3.5">
+              <ShieldCheck className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
+              <span className="text-sm font-bold text-zinc-900">Privacy &amp; Security Standards</span>
             </div>
-            <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-black transition-colors" />
+            <ChevronRight className="w-4.5 h-4.5 text-zinc-400 group-hover:text-black transition-colors" />
           </button>
 
           {user && (
@@ -533,10 +533,10 @@ export default function ProfilePage() {
               type="button"
               id="profile-signout-btn"
               onClick={handleSignOut}
-              className="flex items-center gap-3 py-3.5 text-zinc-700 hover:text-black transition-colors text-left"
+              className="flex items-center gap-3.5 py-4 text-zinc-700 hover:text-black transition-colors text-left active:scale-[0.99]"
             >
-              <LogOut className="w-4 h-4 text-zinc-500" />
-              <span className="text-xs font-semibold">Sign Out</span>
+              <LogOut className="w-4.5 h-4.5 text-zinc-500" />
+              <span className="text-sm font-bold text-zinc-900">Sign Out</span>
             </button>
           )}
         </div>

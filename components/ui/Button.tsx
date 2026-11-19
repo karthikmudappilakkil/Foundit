@@ -28,12 +28,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-xl transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]";
+      "inline-flex items-center justify-center font-medium rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]";
 
     const sizeStyles = {
-      sm: "py-1.5 px-3 text-xs",
-      md: "py-2.5 px-4 text-sm",
-      lg: "py-3 px-5 text-sm font-semibold",
+      sm: "py-2 px-3.5 text-xs sm:text-sm font-semibold",
+      md: "py-2.5 px-4 text-sm sm:text-base font-semibold",
+      lg: "py-3.5 px-5 text-base font-bold",
     };
 
     const variantStyles = {

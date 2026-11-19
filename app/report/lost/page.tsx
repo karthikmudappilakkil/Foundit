@@ -205,7 +205,7 @@ export default function ReportLostPage() {
         }}
       />
 
-      <main className="max-w-2xl mx-auto w-full px-4 sm:px-6 py-5 md:py-8 flex flex-col gap-5 sm:gap-6 flex-1 pb-20">
+      <main className="max-w-2xl mx-auto w-full px-4 sm:px-6 py-5 md:py-8 flex flex-col gap-5 sm:gap-6 flex-1 pb-28 sm:pb-16 md:pb-12">
         <Stepper
           currentStep={currentStep}
           totalSteps={3}

@@ -23,13 +23,13 @@ export function SegmentedControl<T extends string = string>({
   className = "",
   size = "md",
 }: SegmentedControlProps<T>) {
-  const padSize = size === "sm" ? "p-0.5" : "p-1";
-  const btnPad = size === "sm" ? "py-1 px-3 text-xs" : "py-2 px-4 text-xs sm:text-sm";
+  const padSize = size === "sm" ? "p-1" : "p-1.5";
+  const btnPad = size === "sm" ? "py-1.5 px-3 text-xs sm:text-sm" : "py-2.5 px-4 text-xs sm:text-sm";
 
   return (
     <div
       role="tablist"
-      className={`grid w-full bg-zinc-100 rounded-xl ${padSize} border border-zinc-200/60 ${className}`}
+      className={`grid w-full bg-zinc-100 rounded-2xl ${padSize} border border-zinc-200/80 shadow-subtle ${className}`}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -41,19 +41,19 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             aria-selected={isSelected}
             onClick={() => onChange(option.id)}
-            className={`flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 ${btnPad} ${
+            className={`flex items-center justify-center gap-1.5 rounded-xl font-bold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${btnPad} ${
               isSelected
-                ? "bg-white text-zinc-900 font-semibold shadow-subtle"
-                : "text-zinc-500 hover:text-zinc-800"
+                ? "bg-white text-zinc-900 shadow-subtle"
+                : "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50"
             }`}
           >
             <span>{option.label}</span>
             {option.count !== undefined && (
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
                   isSelected
                     ? "bg-[#1A1A1A] text-white"
-                    : "bg-zinc-200 text-zinc-600"
+                    : "bg-zinc-200 text-zinc-700"
                 }`}
               >
                 {option.count}

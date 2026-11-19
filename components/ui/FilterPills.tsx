@@ -35,19 +35,19 @@ export const FilterPills: React.FC<FilterPillsProps> = ({
             role="tab"
             aria-selected={isSelected}
             onClick={() => onSelect(option.id)}
-            className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 flex-shrink-0 ${
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 flex-shrink-0 active:scale-95 ${
               isSelected
-                ? "bg-[#1A1A1A] text-white"
-                : "bg-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                ? "bg-[#1A1A1A] text-white shadow-subtle"
+                : "bg-white text-zinc-700 border border-zinc-200/90 hover:border-zinc-300 hover:text-zinc-900"
             }`}
           >
             <span>{option.label}</span>
             {option.count !== undefined && (
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                className={`text-xs px-2 py-0.5 rounded-full font-bold ${
                   isSelected
                     ? "bg-white/20 text-white"
-                    : "bg-zinc-100 text-zinc-600"
+                    : "bg-zinc-100 text-zinc-700"
                 }`}
               >
                 {option.count}

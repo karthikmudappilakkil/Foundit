@@ -34,7 +34,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-xs font-medium text-zinc-800 tracking-tight"
+            className="text-xs sm:text-sm font-semibold text-zinc-900 tracking-tight"
           >
             {label}
           </label>
@@ -55,7 +55,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-describedby={
               error ? errorId : helperText ? helperId : undefined
             }
-            className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500 ${
+            className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm sm:text-base text-zinc-900 placeholder:text-zinc-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:border-zinc-900 disabled:bg-zinc-50 disabled:text-zinc-500 ${
               leftIcon ? "pl-10" : ""
             } ${rightIcon ? "pr-10" : ""} ${
               error
@@ -73,11 +73,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error ? (
-          <span id={errorId} className="text-xs font-medium text-rose-600">
+          <span id={errorId} className="text-xs sm:text-sm font-medium text-rose-600">
             {error}
           </span>
         ) : helperText ? (
-          <span id={helperId} className="text-xs text-slate-500">
+          <span id={helperId} className="text-xs sm:text-sm text-zinc-500">
             {helperText}
           </span>
         ) : null}

@@ -127,13 +127,13 @@ export function ItemDetailFooter({
           )}
 
           {isResolved ? (
-            <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs text-zinc-700 font-medium">
+            <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-800 font-semibold">
               <CheckCircle2 className="w-4 h-4 text-zinc-900 flex-shrink-0" />
               <span>Item Resolved / Handed Over</span>
             </div>
           ) : isReporter && itemType === "found" ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-700 font-semibold">
                 Reporter: You logged finding this item.
               </div>
               <Button
@@ -147,7 +147,7 @@ export function ItemDetailFooter({
             </div>
           ) : isReporter && itemType === "lost" ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-700 font-semibold">
                 Reporter: You reported losing this item.
               </div>
               <Button
@@ -161,7 +161,7 @@ export function ItemDetailFooter({
             </div>
           ) : isAdmin ? (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-1.5 rounded-xl bg-zinc-100 text-[11px] text-zinc-600 font-medium">
+              <div className="flex items-center justify-center p-2 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-700 font-semibold">
                 Campus Security Admin Console
               </div>
               <div className="flex items-center gap-2">
@@ -184,8 +184,8 @@ export function ItemDetailFooter({
           ) : itemType === "found" ? (
             userClaimStatus === "pending" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-zinc-600 flex-shrink-0" />
+                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs sm:text-sm text-zinc-800 font-semibold">
+                  <Clock className="w-4 h-4 text-zinc-700 flex-shrink-0" />
                   <span>Claim Submitted · Pending Verification</span>
                 </div>
                 <Link href="/activity?tab=claims" className="block w-full">
@@ -196,8 +196,8 @@ export function ItemDetailFooter({
               </div>
             ) : userClaimStatus === "approved" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-900 text-xs text-white font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-white flex-shrink-0" />
+                <div className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-zinc-900 text-xs sm:text-sm text-white font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-white flex-shrink-0" />
                   <span>Claim Approved · Ready for Collection</span>
                 </div>
                 <Link href="/activity?tab=claims" className="block w-full">
@@ -207,14 +207,14 @@ export function ItemDetailFooter({
                 </Link>
               </div>
             ) : hasApprovedClaimByOther ? (
-              <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs text-zinc-600 font-medium">
-                <AlertCircle className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+              <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-700 font-semibold">
+                <AlertCircle className="w-4 h-4 text-zinc-600 flex-shrink-0" />
                 <span>Claim Unavailable · Under Collection</span>
               </div>
             ) : userClaimStatus === "rejected" ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-center gap-2 p-2 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-800 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5 text-zinc-600 flex-shrink-0" />
+                <div className="flex items-center justify-center gap-2 p-2 rounded-xl bg-zinc-100 border border-zinc-300 text-xs sm:text-sm text-zinc-800 font-semibold">
+                  <AlertCircle className="w-4 h-4 text-zinc-700 flex-shrink-0" />
                   <span>Prior Claim Declined</span>
                 </div>
                 <Link href={`/items/${itemId}/claim`} className="block w-full">
@@ -224,10 +224,10 @@ export function ItemDetailFooter({
                 </Link>
               </div>
             ) : (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 {!isEnrollmentVerified && (
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-600 bg-zinc-100 px-2.5 py-1 rounded-xl border border-zinc-200">
-                    <AlertCircle className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                  <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-700 bg-zinc-100 px-3 py-1.5 rounded-xl border border-zinc-200 font-medium">
+                    <AlertCircle className="w-4 h-4 text-zinc-800 flex-shrink-0" />
                     <span>In-person student ID verification required for release</span>
                   </div>
                 )}
@@ -240,7 +240,7 @@ export function ItemDetailFooter({
             )
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-center p-2.5 rounded-xl bg-zinc-100 text-xs text-zinc-500 font-medium">
+              <div className="flex items-center justify-center p-2.5 rounded-xl bg-zinc-100 text-xs sm:text-sm text-zinc-600 font-medium">
                 This report is for a lost item.
               </div>
               {canResolve && (

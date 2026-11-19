@@ -17,28 +17,28 @@ interface StatusBadgeProps {
 
 const statusStyles: Record<string, { bg: string; text: string; label: string }> = {
   found: {
-    bg: "bg-zinc-100 border-zinc-200/80",
-    text: "text-zinc-800",
+    bg: "bg-zinc-100 border-zinc-200/90",
+    text: "text-zinc-900",
     label: "Found",
   },
   resolved: {
-    bg: "bg-zinc-100 border-zinc-200/80",
-    text: "text-zinc-600",
+    bg: "bg-zinc-100 border-zinc-200/90",
+    text: "text-zinc-700",
     label: "Resolved",
   },
   lost: {
-    bg: "bg-zinc-100 border-zinc-200/80",
-    text: "text-zinc-800",
+    bg: "bg-zinc-100 border-zinc-200/90",
+    text: "text-zinc-900",
     label: "Lost",
   },
   active: {
-    bg: "bg-zinc-100 border-zinc-200/80",
+    bg: "bg-zinc-100 border-zinc-200/90",
     text: "text-zinc-900",
     label: "Active",
   },
   pending: {
-    bg: "bg-amber-50/80 border-amber-200/60",
-    text: "text-amber-800",
+    bg: "bg-amber-50/90 border-amber-200",
+    text: "text-amber-900",
     label: "Pending",
   },
   approved: {
@@ -47,8 +47,8 @@ const statusStyles: Record<string, { bg: string; text: string; label: string }> 
     label: "Approved",
   },
   rejected: {
-    bg: "bg-zinc-100 border-zinc-200/80",
-    text: "text-zinc-500",
+    bg: "bg-zinc-100 border-zinc-200/90",
+    text: "text-zinc-600",
     label: "Rejected",
   },
 };
@@ -61,18 +61,18 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const key = status.toLowerCase();
   const config = statusStyles[key] || {
     bg: "bg-slate-100 border-slate-200",
-    text: "text-slate-700",
+    text: "text-slate-800",
     label: status,
   };
 
   const sizeClass =
     size === "sm"
-      ? "text-[11px] px-2 py-0.5"
-      : "text-xs px-2.5 py-1 font-medium";
+      ? "text-xs px-2.5 py-0.5 font-bold"
+      : "text-xs sm:text-sm px-3 py-1 font-bold";
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border tracking-wide capitalize ${config.bg} ${config.text} ${sizeClass} ${className}`}
+      className={`inline-flex items-center rounded-full border tracking-tight capitalize ${config.bg} ${config.text} ${sizeClass} ${className}`}
     >
       {config.label}
     </span>

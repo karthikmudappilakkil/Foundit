@@ -305,21 +305,21 @@ function AdminDashboardContent() {
         backHref="/profile"
       />
 
-      <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-5 sm:gap-6 flex-1 pb-24 md:pb-12">
+      <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-5 sm:gap-6 flex-1 pb-28 sm:pb-16 md:pb-12">
         {/* Admin Header Banner */}
-        <section className="bg-[#1A1A1A] text-white rounded-2xl p-5 shadow-subtle flex flex-col gap-2">
+        <section className="bg-[#1A1A1A] text-white rounded-2xl p-5 sm:p-6 shadow-subtle flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
               Campus Security Oversight
             </span>
-            <span className="text-xs text-zinc-400 font-mono">
+            <span className="text-xs sm:text-sm text-zinc-300 font-mono font-semibold">
               Admin 102
             </span>
           </div>
-          <h1 className="text-lg font-bold text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             Lost &amp; Found Central Registry
           </h1>
-          <p className="text-xs text-zinc-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
             Review ownership evidence, inspect original item photos, evaluate verification markers, and confirm physical student ID checks.
           </p>
         </section>

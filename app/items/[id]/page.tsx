@@ -91,22 +91,22 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
           {/* Item Title and Status Badge */}
           <section className="flex items-start justify-between gap-3 pt-1">
             <div className="flex flex-col gap-1">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">
                 {item.name}
               </h1>
-              <span className="text-xs text-zinc-500 font-medium">
+              <span className="text-xs sm:text-sm text-zinc-600 font-medium">
                 Registered ID: {item.id.slice(-8).toUpperCase()}
               </span>
             </div>
             <StatusBadge
               status={item.type === "found" ? "found" : "lost"}
-              className="text-xs px-2.5 py-1 font-semibold"
+              size="md"
             />
           </section>
 
           {/* Student Privacy Notice */}
-          <section className="hidden md:flex items-start gap-2.5 p-3.5 rounded-xl bg-zinc-100/90 border border-zinc-200 text-[11px] text-zinc-600">
-            <ShieldCheck className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
+          <section className="hidden md:flex items-start gap-2.5 p-4 rounded-2xl bg-zinc-100/90 border border-zinc-200 text-xs sm:text-sm text-zinc-700 shadow-subtle">
+            <ShieldCheck className="w-5 h-5 text-zinc-800 flex-shrink-0 mt-0.5" />
             <span className="leading-relaxed">
               Institutional Privacy: Serial numbers and original photo uploads are restricted to Campus Security Administrators to safeguard against fraud.
             </span>
@@ -118,56 +118,56 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
           {/* Item Metadata List in Clean Institutional Card */}
           <section className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-5 divide-y divide-zinc-100 shadow-subtle">
             {/* Date Row */}
-            <div className="flex items-start gap-3 py-3 first:pt-0">
-              <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
-                <Calendar className="w-4 h-4" />
+            <div className="flex items-start gap-3.5 py-3.5 first:pt-0">
+              <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 flex-shrink-0 mt-0.5 shadow-subtle">
+                <Calendar className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">
+                <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">
                   {isFoundItem ? "Date Logged" : "Date Lost"}
                 </span>
-                <span className="text-xs font-semibold text-zinc-900 mt-0.5">
+                <span className="text-sm sm:text-base font-bold text-zinc-900 mt-0.5">
                   {formattedDate}
                 </span>
               </div>
             </div>
 
             {/* Location Row */}
-            <div className="flex items-start gap-3 py-3">
-              <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
-                <MapPin className="w-4 h-4" />
+            <div className="flex items-start gap-3.5 py-3.5">
+              <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 flex-shrink-0 mt-0.5 shadow-subtle">
+                <MapPin className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">Campus Location</span>
-                <span className="text-xs font-semibold text-zinc-900 mt-0.5">
+                <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Campus Location</span>
+                <span className="text-sm sm:text-base font-bold text-zinc-900 mt-0.5">
                   {item.location}
                 </span>
               </div>
             </div>
 
             {/* Category Row */}
-            <div className="flex items-start gap-3 py-3">
-              <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
-                <Tag className="w-4 h-4" />
+            <div className="flex items-start gap-3.5 py-3.5">
+              <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 flex-shrink-0 mt-0.5 shadow-subtle">
+                <Tag className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">Category</span>
-                <span className="text-xs font-semibold text-zinc-900 capitalize mt-0.5">
+                <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">Category</span>
+                <span className="text-sm sm:text-base font-bold text-zinc-900 capitalize mt-0.5">
                   {item.category.replace(/_/g, " ")}
                 </span>
               </div>
             </div>
 
             {/* Description Row */}
-            <div className="flex items-start gap-3 py-3 last:pb-0">
-              <div className="w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600 flex-shrink-0 mt-0.5">
-                <FileText className="w-4 h-4" />
+            <div className="flex items-start gap-3.5 py-3.5 last:pb-0">
+              <div className="w-9 h-9 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 flex-shrink-0 mt-0.5 shadow-subtle">
+                <FileText className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col flex-1">
-                <span className="text-[11px] text-zinc-400 font-medium uppercase tracking-wider">
+                <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">
                   Public Description
                 </span>
-                <p className="text-xs sm:text-sm leading-relaxed text-zinc-700 mt-1 whitespace-pre-wrap">
+                <p className="text-sm sm:text-base leading-relaxed text-zinc-800 mt-1 whitespace-pre-wrap">
                   {item.description}
                 </p>
               </div>
@@ -175,8 +175,8 @@ export default async function ItemDetailsPage({ params }: ItemDetailsPageProps) 
           </section>
 
           {/* Student Privacy Notice (Mobile view) */}
-          <section className="md:hidden flex items-start gap-2.5 p-3 rounded-xl bg-zinc-100/90 border border-zinc-200 text-[11px] text-zinc-600">
-            <ShieldCheck className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
+          <section className="md:hidden flex items-start gap-3 p-3.5 rounded-2xl bg-zinc-100/90 border border-zinc-200 text-xs sm:text-sm text-zinc-700 shadow-subtle">
+            <ShieldCheck className="w-4.5 h-4.5 text-zinc-800 flex-shrink-0 mt-0.5" />
             <span className="leading-relaxed">
               Institutional Privacy: Serial numbers and original photo uploads are restricted to Campus Security Administrators to safeguard against fraud.
             </span>

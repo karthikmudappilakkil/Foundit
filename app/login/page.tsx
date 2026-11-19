@@ -174,21 +174,21 @@ export default function LoginPage() {
         </div>
 
         {/* Identity Headings */}
-        <h1 className="text-3xl font-bold tracking-tight text-[#1A1A1A]">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1A1A1A]">
           foundit
         </h1>
-        <p className="mt-2 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
+        <p className="mt-2 text-xs font-bold uppercase tracking-widest text-zinc-600">
           Christ College of Engineering
         </p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs sm:text-sm text-zinc-500 font-medium">
           Campus property recovery registry
         </p>
 
         {/* Error notification if present */}
         {error && (
-          <div className="mt-6 w-full p-3.5 rounded-xl bg-red-50/80 border border-red-200/80 text-xs text-red-700 flex items-start gap-2.5 text-left">
-            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{error}</span>
+          <div className="mt-6 w-full p-4 rounded-xl bg-red-50/90 border border-red-200 text-xs sm:text-sm text-red-700 flex items-start gap-2.5 text-left shadow-subtle">
+            <AlertCircle className="w-4.5 h-4.5 text-red-600 flex-shrink-0 mt-0.5" />
+            <span className="leading-relaxed font-medium">{error}</span>
           </div>
         )}
 
@@ -199,10 +199,10 @@ export default function LoginPage() {
             id="google-signin-btn"
             onClick={handleGoogleLogin}
             disabled={isGoogleLoading || isLoading}
-            className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-zinc-200/90 bg-white hover:bg-zinc-50/80 hover:border-zinc-300 text-zinc-800 font-medium text-sm shadow-subtle transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900"
+            className="w-full flex items-center justify-center gap-3 py-3.5 px-4 rounded-xl border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 text-zinc-900 font-bold text-sm sm:text-base shadow-subtle transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
           >
             {isGoogleLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-zinc-600" />
+              <Loader2 className="w-5 h-5 animate-spin text-zinc-600" />
             ) : (
               <GoogleIcon />
             )}
@@ -212,13 +212,13 @@ export default function LoginPage() {
 
         {/* Institutional Realm Notice */}
         <div className="mt-10 flex flex-col items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 text-zinc-600 text-[10px] font-semibold tracking-wider uppercase">
-            <Lock className="w-3 h-3 text-zinc-500" />
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-bold tracking-wider uppercase border border-zinc-200/80">
+            <Lock className="w-3.5 h-3.5 text-zinc-600" />
             <span>Institutional Realm</span>
           </div>
-          <p className="text-xs text-zinc-500 max-w-xs leading-relaxed mt-1">
+          <p className="text-xs sm:text-sm text-zinc-600 max-w-xs leading-relaxed mt-1">
             Authorized access restricted to verified{" "}
-            <span className="font-medium text-zinc-700">@cce.edu.in</span> accounts.
+            <span className="font-bold text-zinc-800">@cce.edu.in</span> accounts.
           </p>
         </div>
 

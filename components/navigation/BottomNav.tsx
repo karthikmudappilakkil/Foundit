@@ -3,12 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutGrid,
-  Search,
-  Clock,
-  User,
-} from "lucide-react";
+import { LayoutGrid, Search, Clock, User } from "lucide-react";
 
 interface BottomNavProps {
   className?: string;
@@ -32,38 +27,49 @@ export const BottomNav: React.FC<BottomNavProps> = ({ className = "" }) => {
   };
 
   return (
-    <div
-      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)] ${className}`}
+    <nav
+      aria-label="Mobile Bottom Navigation"
+      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200/90 shadow-[0_-2px_12px_rgba(0,0,0,0.03)] pb-[env(safe-area-inset-bottom)] transition-all ${className}`}
     >
-      <div className="w-full pointer-events-auto bg-white/95 backdrop-blur-md border-t border-zinc-200/80 shadow-subtle">
-        <nav
-          className="flex items-center justify-around px-3 py-2 max-w-md mx-auto min-h-[58px]"
-          aria-label="Main Navigation"
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isItemActive(item.href, item.exact);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center justify-center flex-1 py-1 gap-1 focus-visible:ring-1 focus-visible:ring-zinc-900 rounded-lg transition-colors ${
+      <div className="flex items-center justify-around px-2 py-1.5 max-w-md mx-auto min-h-[60px]">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = isItemActive(item.href, item.exact);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group flex flex-col items-center justify-center flex-1 py-1 gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 rounded-xl transition-all active:scale-95"
+              aria-current={active ? "page" : undefined}
+            >
+              {/* WhatsApp-inspired pill indicator behind active tab icon */}
+              <div
+                className={`flex items-center justify-center px-4 py-1 rounded-full transition-all duration-200 ${
                   active
-                    ? "text-[#1A1A1A] font-semibold"
-                    : "text-zinc-400 hover:text-zinc-600 font-normal"
+                    ? "bg-[#1A1A1A] text-white shadow-subtle"
+                    : "bg-transparent text-zinc-500 group-hover:text-zinc-800 group-hover:bg-zinc-100/60"
                 }`}
-                aria-current={active ? "page" : undefined}
               >
                 <Icon
-                  className="w-4 h-4"
-                  strokeWidth={active ? 2.2 : 1.7}
+                  className="w-5 h-5 transition-transform duration-150"
+                  strokeWidth={active ? 2.3 : 1.8}
                 />
-                <span className="text-[10px] tracking-tight">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+              </div>
+
+              {/* Tab Label with improved mobile typography */}
+              <span
+                className={`text-[11px] sm:text-xs tracking-tight transition-colors ${
+                  active
+                    ? "font-bold text-zinc-900"
+                    : "font-medium text-zinc-500 group-hover:text-zinc-800"
+                }`}
+              >
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 };
