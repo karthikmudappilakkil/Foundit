@@ -1,8 +1,12 @@
 // Foundit — Campus Lost & Found
 // Production Service Worker
-// Version: 1.0.0
+// Version: 1.0.1
 
-const CACHE_NAME = "foundit-static-v1";
+const CACHE_NAME = "foundit-static-v2";
+
+const isDev =
+  self.location.hostname === "localhost" ||
+  self.location.hostname === "127.0.0.1";
 
 // Explicit list of safe, public static assets (zero private or authenticated data)
 const PRECACHE_ASSETS = [
@@ -65,7 +69,17 @@ self.addEventListener("fetch", (event) => {
     return; // Pass through to network with zero caching
   }
 
-  // 3. Static asset caching: Next.js immutable assets & public static assets
+  // 3. DEVELOPMENT / HMR GUARD: Never cache Webpack HMR, hot-updates, or Next.js dev chunks
+  if (
+    url.pathname.includes("webpack") ||
+    url.pathname.includes("hot-update") ||
+    url.pathname.includes(".hot-update.") ||
+    (isDev && url.pathname.startsWith("/_next/"))
+  ) {
+    return; // Direct network pass-through, no caching
+  }
+
+  // 4. Static asset caching: Next.js immutable assets & public static assets
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
@@ -92,7 +106,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 4. HTML Navigation requests: Network-first, fall back to offline page if network is completely unavailable
+  // 5. HTML Navigation requests: Network-first, fall back to offline page if network is completely unavailable
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() => {

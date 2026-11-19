@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { TopAppBar } from "@/components/navigation/TopAppBar";
 import { BottomNav } from "@/components/navigation/BottomNav";
 import { Button } from "@/components/ui/Button";
+import { ProfileInstallCard } from "@/components/pwa/ProfileInstallCard";
 import {
   ClipboardList,
   Bell,
@@ -418,6 +419,9 @@ export default function ProfilePage() {
             )}
           </div>
         )}
+
+        {/* Permanent PWA Installation Card */}
+        <ProfileInstallCard />
 
         {/* Menu Navigation Items */}
         <div className="flex flex-col divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white shadow-subtle px-3">

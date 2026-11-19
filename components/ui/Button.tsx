@@ -50,6 +50,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const widthStyle = fullWidth ? "w-full" : "";
+    const iconGap = size === "sm" ? "mr-1.5" : "mr-2";
+    const rightIconGap = size === "sm" ? "ml-1.5" : "ml-2";
 
     return (
       <button
@@ -60,15 +62,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          <Loader2 className={`w-4 h-4 animate-spin ${iconGap} flex-shrink-0`} />
         ) : leftIcon ? (
-          <span className="mr-2 flex-shrink-0">{leftIcon}</span>
+          <span className={`${iconGap} flex-shrink-0 inline-flex items-center`}>{leftIcon}</span>
         ) : null}
 
-        <span>{children}</span>
+        <span className="inline-flex items-center justify-center gap-1.5">{children}</span>
 
         {!isLoading && rightIcon ? (
-          <span className="ml-2 flex-shrink-0">{rightIcon}</span>
+          <span className={`${rightIconGap} flex-shrink-0 inline-flex items-center`}>{rightIcon}</span>
         ) : null}
       </button>
     );

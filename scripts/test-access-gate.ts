@@ -396,6 +396,58 @@ async function runAccessGateTests() {
     `Status: ${switchedRes.status}`
   );
 
+  // 6f: Permanent Profile PWA Installation Card & Shared State Verification
+  const profileCardPath = path.resolve(process.cwd(), "components/pwa/ProfileInstallCard.tsx");
+  assert(fs.existsSync(profileCardPath), "ProfileInstallCard component exists on disk");
+  const profileCardContent = fs.readFileSync(profileCardPath, "utf-8");
+
+  assert(
+    profileCardContent.includes("Install Foundit"),
+    "ProfileInstallCard contains app name 'Install Foundit'"
+  );
+  assert(
+    profileCardContent.includes("Install Foundit on your device for quick access from your home screen."),
+    "ProfileInstallCard contains the exact required description"
+  );
+  assert(
+    profileCardContent.includes("Install App"),
+    "ProfileInstallCard includes an 'Install App' action button"
+  );
+  assert(
+    profileCardContent.includes("Already Installed"),
+    "ProfileInstallCard includes an 'Already Installed' status state"
+  );
+  assert(
+    profileCardContent.includes("Add to Home Screen"),
+    "ProfileInstallCard contains iOS / browser menu 'Add to Home Screen' guidance"
+  );
+
+  const profilePageContent = fs.readFileSync(path.resolve(process.cwd(), "app/profile/page.tsx"), "utf-8");
+  assert(
+    profilePageContent.includes("<ProfileInstallCard />"),
+    "Profile page (app/profile/page.tsx) integrates <ProfileInstallCard />"
+  );
+
+  const layoutContent = fs.readFileSync(path.resolve(process.cwd(), "app/layout.tsx"), "utf-8");
+  assert(
+    layoutContent.includes("<PwaProvider>"),
+    "Root layout (app/layout.tsx) wraps application in <PwaProvider> for shared PWA state"
+  );
+
+  const pwaContextContent = fs.readFileSync(path.resolve(process.cwd(), "components/pwa/PwaContext.tsx"), "utf-8");
+  assert(
+    pwaContextContent.includes("beforeinstallprompt"),
+    "PwaContext manages centralized beforeinstallprompt listener without competing listeners"
+  );
+  assert(
+    pwaContextContent.includes("appinstalled"),
+    "PwaContext handles appinstalled event to update state across components"
+  );
+  assert(
+    pwaContextContent.includes("display-mode: standalone"),
+    "PwaContext detects display-mode: standalone for installed state"
+  );
+
   // ─── Summary ─────────────────────────────────────────────────────────────
   console.log("\n=======================================================");
   console.log(`   TOTAL TESTS: ${passedCount + failedCount}`);

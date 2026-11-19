@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
+import { PwaProvider } from "@/components/pwa/PwaContext";
 
 export const viewport: Viewport = {
   themeColor: "#1A1A1A",
@@ -39,10 +40,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-zinc-50/50 text-zinc-900 antialiased flex flex-col selection:bg-zinc-900 selection:text-white">
-        <div className="app-frame relative w-full min-h-screen flex flex-col flex-1">
-          {children}
-        </div>
-        <PwaInstallPrompt />
+        <PwaProvider>
+          <div className="app-frame relative w-full min-h-screen flex flex-col flex-1">
+            {children}
+          </div>
+          <PwaInstallPrompt />
+        </PwaProvider>
       </body>
     </html>
   );
