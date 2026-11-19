@@ -83,44 +83,48 @@ function BrowseContent() {
     <div className="flex flex-col min-h-screen bg-zinc-50/50">
       <TopAppBar title="Search Registry" variant="title" />
 
-      <main className="px-4 py-3 flex flex-col gap-3 flex-1 pb-20">
-        {/* Search Input matching minimalist design */}
-        <div className="relative flex items-center">
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search keywords, items, or locations..."
-            leftIcon={<Search className="w-4 h-4 text-zinc-400" />}
-            rightIcon={
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory("all");
-                  setSearchQuery("");
-                  setSelectedType("all");
-                }}
-                className="p-1 hover:bg-zinc-100 rounded text-zinc-400 hover:text-zinc-700 transition-colors"
-                title="Reset filters"
-                aria-label="Reset search filters"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            }
-            aria-label="Search items by name, description, or campus location"
-          />
-        </div>
+      <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5 flex-1 pb-24 md:pb-12">
+        {/* Search & Type Controls matching minimalist design */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search keywords, items, or locations..."
+              leftIcon={<Search className="w-4 h-4 text-zinc-400" />}
+              rightIcon={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory("all");
+                    setSearchQuery("");
+                    setSelectedType("all");
+                  }}
+                  className="p-1 hover:bg-zinc-100 rounded text-zinc-400 hover:text-zinc-700 transition-colors"
+                  title="Reset filters"
+                  aria-label="Reset search filters"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+              }
+              aria-label="Search items by name, description, or campus location"
+            />
+          </div>
 
-        {/* Type Toggle: All, Found, Lost */}
-        <SegmentedControl<"all" | "found" | "lost">
-          size="sm"
-          options={[
-            { id: "all", label: "All Items" },
-            { id: "found", label: "Found Only" },
-            { id: "lost", label: "Lost Only" },
-          ]}
-          value={selectedType}
-          onChange={setSelectedType}
-        />
+          {/* Type Toggle: All, Found, Lost */}
+          <div className="sm:w-72 flex-shrink-0">
+            <SegmentedControl<"all" | "found" | "lost">
+              size="sm"
+              options={[
+                { id: "all", label: "All Items" },
+                { id: "found", label: "Found Only" },
+                { id: "lost", label: "Lost Only" },
+              ]}
+              value={selectedType}
+              onChange={setSelectedType}
+            />
+          </div>
+        </div>
 
         {/* Category Filter Pills */}
         <FilterPills
@@ -189,7 +193,7 @@ function BrowseContent() {
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-2 pb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-6">
             {items.map((item) => (
               <ItemCard
                 key={item.id}
@@ -215,7 +219,7 @@ export default function BrowsePage() {
     <Suspense fallback={
       <div className="flex flex-col min-h-screen bg-zinc-50/50">
         <TopAppBar title="Search Registry" variant="title" />
-        <main className="px-4 py-8 flex items-center justify-center flex-1">
+        <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex items-center justify-center flex-1">
           <Loader2 className="w-5 h-5 animate-spin text-zinc-500" />
         </main>
         <BottomNav />

@@ -117,8 +117,8 @@ export function ItemDetailFooter({
 
   return (
     <>
-      <footer className="fixed bottom-0 left-0 right-0 max-w-mobile mx-auto p-4 bg-white/95 backdrop-blur-md border-t border-zinc-200 z-30">
-        <div className="flex flex-col gap-2">
+      <footer className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-zinc-200 z-30 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="max-w-4xl mx-auto w-full flex flex-col gap-2">
           {error && (
             <div className="p-2 rounded-xl bg-zinc-100 text-zinc-900 text-xs border border-zinc-300 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />

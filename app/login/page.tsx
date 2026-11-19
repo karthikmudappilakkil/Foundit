@@ -165,12 +165,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white px-6 py-10 justify-between items-center text-center">
-      {/* Top spacer */}
-      <div className="w-full" />
-
+    <div className="flex flex-col min-h-screen bg-zinc-50/50 sm:bg-zinc-100/60 px-4 sm:px-6 py-8 sm:py-12 justify-center items-center text-center">
       {/* Center Gate Card matching CCE Foundit - Minimalist Gate Reference */}
-      <div className="w-full max-w-sm flex flex-col items-center my-auto">
+      <div className="w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-2xl bg-white sm:border sm:border-zinc-200/80 sm:shadow-card flex flex-col items-center my-auto">
         {/* Minimal Bullseye Icon */}
         <div className="w-12 h-12 rounded-full border border-zinc-200/90 flex items-center justify-center mb-6 bg-white shadow-subtle">
           <div className="w-3.5 h-3.5 rounded-full bg-[#1A1A1A]" />

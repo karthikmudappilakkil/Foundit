@@ -33,11 +33,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ className = "" }) => {
 
   return (
     <div
-      className={`fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none ${className}`}
+      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)] ${className}`}
     >
-      <div className="w-full max-w-mobile pointer-events-auto">
+      <div className="w-full pointer-events-auto bg-white/95 backdrop-blur-md border-t border-zinc-200/80 shadow-subtle">
         <nav
-          className="flex items-center justify-around px-3 py-2 bg-white/95 backdrop-blur-md border-t border-zinc-200/80 shadow-subtle min-h-[58px]"
+          className="flex items-center justify-around px-3 py-2 max-w-md mx-auto min-h-[58px]"
           aria-label="Main Navigation"
         >
           {navItems.map((item) => {

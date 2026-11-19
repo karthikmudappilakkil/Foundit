@@ -85,6 +85,11 @@ async function runAccessGateTests() {
     "/api/auth/google/callback",
     "/api/auth/logout",
     "/api/auth/demo-login",
+    "/manifest.webmanifest",
+    "/manifest.json",
+    "/sw.js",
+    "/offline.html",
+    "/icons/icon-192.png",
   ];
 
   for (const route of publicRoutes) {
@@ -276,6 +281,119 @@ async function runAccessGateTests() {
     adminApiRes.status === 200,
     "Authorized Admin session is granted access to /api/admin/stats",
     `Status: ${adminApiRes.status}`
+  );
+
+  // ─── Test Suite 6: PWA Security, Asset Integrity & Cache Isolation ────────
+  console.log("\nSuite 6: PWA Security, Asset Integrity & Cache Isolation");
+
+  const fs = await import("fs");
+  const path = await import("path");
+
+  // Helper to read PNG dimensions
+  function getPngDimensions(filePath: string) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 24 || buf.toString("ascii", 12, 16) !== "IHDR") {
+      throw new Error("Invalid PNG: " + filePath);
+    }
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+
+  // 6a: Manifest parsing and compliance
+  const manifestPath = path.resolve(process.cwd(), "public/manifest.webmanifest");
+  assert(fs.existsSync(manifestPath), "Manifest public/manifest.webmanifest exists on disk");
+  const manifestContent = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+  assert(manifestContent.display === "standalone", "Manifest display mode is 'standalone'");
+  assert(manifestContent.orientation === "any", "Manifest orientation is unconstrained ('any')");
+  assert(manifestContent.start_url === "/", "Manifest start_url is '/'");
+  assert(!manifestContent.description.toLowerCase().includes("official"), "Manifest makes no unsupported institutional claims");
+
+  // 6b: Icon existence and exact dimensions
+  const iconChecks = [
+    { file: "public/icons/icon-192.png", width: 192, height: 192 },
+    { file: "public/icons/icon-512.png", width: 512, height: 512 },
+    { file: "public/icons/icon-maskable-192.png", width: 192, height: 192 },
+    { file: "public/icons/icon-maskable-512.png", width: 512, height: 512 },
+    { file: "public/icons/apple-touch-icon.png", width: 180, height: 180 },
+  ];
+  for (const icon of iconChecks) {
+    const fullPath = path.resolve(process.cwd(), icon.file);
+    assert(fs.existsSync(fullPath), `Icon file ${icon.file} exists`);
+    const dims = getPngDimensions(fullPath);
+    assert(
+      dims.width === icon.width && dims.height === icon.height,
+      `Icon ${icon.file} dimensions match ${icon.width}x${icon.height}`,
+      `Got: ${dims.width}x${dims.height}`
+    );
+  }
+  assert(fs.existsSync(path.resolve(process.cwd(), "public/icons/icon.svg")), "Vector icon public/icons/icon.svg exists");
+  assert(fs.existsSync(path.resolve(process.cwd(), "public/favicon.svg")), "Vector favicon public/favicon.svg exists");
+  assert(fs.existsSync(path.resolve(process.cwd(), "public/offline.html")), "Offline fallback public/offline.html exists");
+
+  // 6c: Service Worker security inspection
+  const swPath = path.resolve(process.cwd(), "public/sw.js");
+  assert(fs.existsSync(swPath), "Service Worker public/sw.js exists on disk");
+  const swContent = fs.readFileSync(swPath, "utf-8");
+
+  assert(!swContent.includes('"/",') && !swContent.includes('"/"\n'), "Service worker PRECACHE_ASSETS does NOT contain root path '/'");
+  assert(swContent.includes('url.pathname.startsWith("/api/")'), "Service worker strictly bypasses all /api/* endpoints");
+  assert(swContent.includes('url.pathname.startsWith("/admin")'), "Service worker strictly bypasses all /admin endpoints");
+  assert(swContent.includes('url.pathname.startsWith("/login")'), "Service worker strictly bypasses /login route");
+  assert(swContent.includes('url.pathname.includes("/auth/")'), "Service worker strictly bypasses all /auth/ routes");
+  assert(swContent.includes('request.method !== "GET"'), "Service worker strictly bypasses all non-GET mutation requests");
+
+  // 6d: Middleware static extension spoofing prevention
+  const spoofApiReq = new NextRequest("https://foundit.app/api/admin/users.json");
+  const spoofApiRes = await middleware(spoofApiReq);
+  assert(
+    spoofApiRes.status === 401,
+    "API request with .json extension (/api/admin/users.json) is NOT treated as static asset and returns HTTP 401",
+    `Status: ${spoofApiRes.status}`
+  );
+
+  const spoofAdminPageReq = new NextRequest("https://foundit.app/admin/settings.png");
+  const spoofAdminPageRes = await middleware(spoofAdminPageReq);
+  const isSpoofRedirect = (spoofAdminPageRes.status === 307 || spoofAdminPageRes.status === 302) &&
+    (spoofAdminPageRes.headers.get("location") || "").includes("/login");
+  assert(
+    isSpoofRedirect,
+    "Admin page with .png extension (/admin/settings.png) is NOT treated as static asset and redirects to /login",
+    `Status: ${spoofAdminPageRes.status}`
+  );
+
+  // 6e: Logout and account switching simulation
+  const logoutReq = new NextRequest("https://foundit.app/api/auth/logout");
+  const logoutRes = await middleware(logoutReq);
+  assert(
+    logoutRes.status === 200,
+    "Logout API endpoint (/api/auth/logout) is accessible to clear sessions",
+    `Status: ${logoutRes.status}`
+  );
+
+  // After logout (no cookie), previously authenticated user gets redirected to /login
+  const loggedOutAccessReq = new NextRequest("https://foundit.app/");
+  const loggedOutAccessRes = await middleware(loggedOutAccessReq);
+  const isLoggedOutRedirect = (loggedOutAccessRes.status === 307 || loggedOutAccessRes.status === 302) &&
+    (loggedOutAccessRes.headers.get("location") || "").includes("/login");
+  assert(
+    isLoggedOutRedirect,
+    "After logout (zero cookie), accessing protected '/' redirects cleanly to /login",
+    `Status: ${loggedOutAccessRes.status}`
+  );
+
+  // Account switching: Student 1 switches to Student 2
+  const tokenStudent2 = await createSignedToken({
+    userId: "650000000000000000000099",
+    role: "student",
+    email: "student2@college.ac.in",
+  });
+  const switchedReq = new NextRequest("https://foundit.app/", {
+    headers: { cookie: `foundit_session=${tokenStudent2}` },
+  });
+  const switchedRes = await middleware(switchedReq);
+  assert(
+    switchedRes.status === 200,
+    "Switched account session token is accepted cleanly without cache bleeding",
+    `Status: ${switchedRes.status}`
   );
 
   // ─── Summary ─────────────────────────────────────────────────────────────

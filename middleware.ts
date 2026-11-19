@@ -14,11 +14,27 @@ const PUBLIC_API_PATHS = [
 ];
 
 function isStaticAsset(pathname: string): boolean {
+  // STRICT SECURITY GUARD: Never treat API endpoints or admin routes as static assets
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/login")
+  ) {
+    return false;
+  }
+
   return (
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/static/") ||
+    pathname.startsWith("/icons/") ||
     pathname === "/favicon.ico" ||
+    pathname === "/favicon.svg" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/sw.js" ||
+    pathname === "/offline.html" ||
     pathname === "/BUILD_ID" ||
+    pathname.endsWith(".webmanifest") ||
     pathname.endsWith(".png") ||
     pathname.endsWith(".jpg") ||
     pathname.endsWith(".jpeg") ||

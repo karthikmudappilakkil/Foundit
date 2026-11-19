@@ -305,7 +305,7 @@ function AdminDashboardContent() {
         backHref="/profile"
       />
 
-      <main className="px-4 py-4 flex flex-col gap-4 flex-1 pb-24">
+      <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-5 sm:gap-6 flex-1 pb-24 md:pb-12">
         {/* Admin Header Banner */}
         <section className="bg-[#1A1A1A] text-white rounded-2xl p-5 shadow-subtle flex flex-col gap-2">
           <div className="flex items-center justify-between">
@@ -327,7 +327,7 @@ function AdminDashboardContent() {
         {/* Stats Grid */}
         <section
           aria-label="Admin Operational Overview"
-          className="grid grid-cols-2 gap-2.5"
+          className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
           {/* Card 1: Pending Claims */}
           <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-subtle flex flex-col gap-1">
@@ -500,7 +500,7 @@ function AdminDashboardContent() {
                 No claims pending review. All submissions up to date.
               </div>
             ) : (
-              <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {pendingClaims.map((claim) => (
                   <Link
                     key={claim.id}
@@ -646,7 +646,7 @@ function AdminDashboardContent() {
                 No student records found.
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {filteredStudents.map((student) => (
                   <div
                     key={student.id}
@@ -709,7 +709,7 @@ function AdminDashboardContent() {
                 No past determinations recorded.
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {historyClaims.map((claim) => (
                   <Link
                     key={claim.id}

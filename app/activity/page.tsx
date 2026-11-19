@@ -128,7 +128,7 @@ function ActivityContent() {
         unreadNotificationsCount={unreadNotificationsCount}
       />
 
-      <main className="px-4 py-3 flex flex-col gap-4 flex-1 pb-20">
+      <main className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 flex-1 pb-24 md:pb-12">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3 text-zinc-400">
             <Loader2 className="w-5 h-5 animate-spin text-zinc-700" />
@@ -215,7 +215,7 @@ function ActivityContent() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {reports.map((item) => (
                     <ItemCard
                       key={item.id}
@@ -253,7 +253,7 @@ function ActivityContent() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {claims.map((claim) => (
                     <ItemCard
                       key={claim.id}
@@ -273,7 +273,7 @@ function ActivityContent() {
               )
             ) : (
               /* Notifications Tab */
-              <div className="flex flex-col gap-2.5">
+              <div className="max-w-2xl mx-auto w-full flex flex-col gap-2.5">
                 {notifications.length > 0 && unreadNotificationsCount > 0 && (
                   <div className="flex justify-end">
                     <button

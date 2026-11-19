@@ -54,44 +54,44 @@ export default async function HomePage() {
         }
       />
 
-      <main className="px-4 py-4 flex flex-col gap-5 flex-1 pb-20">
+      <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 md:py-8 flex flex-col gap-6 md:gap-8 flex-1 pb-24 md:pb-12">
         {/* User Institutional Greeting */}
         <section className="flex flex-col gap-1 pt-1">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-zinc-900 inline-block animate-pulse" />
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
               Hello, {firstName}
             </h1>
           </div>
-          <p className="text-xs text-zinc-500 font-medium tracking-tight">
+          <p className="text-xs sm:text-sm text-zinc-500 font-medium tracking-tight">
             {currentUser.department || "Student Member"} • Christ College of Engineering
           </p>
         </section>
 
         {/* Dual Primary Action CTAs */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3" aria-label="Quick Actions">
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" aria-label="Quick Actions">
           <Link
             href="/report/lost"
-            className="flex items-center justify-between p-4 bg-[#1A1A1A] hover:bg-black text-white rounded-2xl shadow-subtle transition-all duration-150 group"
+            className="flex items-center justify-between p-4 sm:p-5 bg-[#1A1A1A] hover:bg-black text-white rounded-2xl shadow-subtle transition-all duration-150 group"
           >
             <div className="flex flex-col gap-0.5">
-              <span className="font-bold text-sm tracking-tight">Report a lost item</span>
+              <span className="font-bold text-sm sm:text-base tracking-tight">Report a lost item</span>
               <span className="text-xs text-zinc-400">Publish notice across campus</span>
             </div>
-            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white group-hover:translate-x-0.5 transition-transform">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 flex items-center justify-center text-white group-hover:translate-x-0.5 transition-transform">
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>
 
           <Link
             href="/report/found"
-            className="flex items-center justify-between p-4 bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-900 rounded-2xl shadow-subtle transition-all duration-150 group"
+            className="flex items-center justify-between p-4 sm:p-5 bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-900 rounded-2xl shadow-subtle transition-all duration-150 group"
           >
             <div className="flex flex-col gap-0.5">
-              <span className="font-bold text-sm tracking-tight">Found an item</span>
+              <span className="font-bold text-sm sm:text-base tracking-tight">Found an item</span>
               <span className="text-xs text-zinc-500">Hand over or log recovery</span>
             </div>
-            <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-900 group-hover:translate-x-0.5 transition-transform">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-900 group-hover:translate-x-0.5 transition-transform">
               <ArrowRight className="w-4 h-4" />
             </div>
           </Link>
@@ -104,7 +104,7 @@ export default async function HomePage() {
               Campus Zones
             </span>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
             {CAMPUS_ZONES.map((zone, idx) => (
               <Link
                 key={zone.label}
@@ -126,7 +126,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-between">
             <h2
               id="recent-discoveries-heading"
-              className="text-xs font-bold tracking-wider text-zinc-500 uppercase"
+              className="text-xs sm:text-sm font-bold tracking-wider text-zinc-500 uppercase"
             >
               Recent Discoveries
             </h2>
@@ -143,7 +143,7 @@ export default async function HomePage() {
               No recent found items reported on campus.
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {recentlyFound.map((item) => (
                 <ItemCard
                   key={item.id}
