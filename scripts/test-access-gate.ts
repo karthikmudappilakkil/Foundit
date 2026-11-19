@@ -447,6 +447,57 @@ async function runAccessGateTests() {
     pwaContextContent.includes("display-mode: standalone"),
     "PwaContext detects display-mode: standalone for installed state"
   );
+  assert(
+    !pwaContextContent.includes('localStorage.setItem("foundit_pwa_installed"'),
+    "PwaContext does NOT persist installed state to localStorage, preventing false Already Installed on uninstall"
+  );
+  assert(
+    pwaContextContent.includes('localStorage.removeItem("foundit_pwa_installed")'),
+    "PwaContext proactively purges legacy persistent installed flag from previous sessions"
+  );
+  assert(
+    pwaContextContent.includes("isUpdateAvailable") && pwaContextContent.includes("applyUpdate"),
+    "PwaContext exposes isUpdateAvailable and applyUpdate lifecycle controls"
+  );
+  assert(
+    pwaContextContent.includes("SKIP_WAITING"),
+    "PwaContext supports explicit user-initiated SKIP_WAITING message to waiting worker"
+  );
+
+  // 6g: Service Worker Update & Waiting Worker Activation Verification
+  assert(
+    swContent.includes('event.data.type === "SKIP_WAITING"') && swContent.includes("self.skipWaiting()"),
+    "Service worker listens for explicit SKIP_WAITING message for safe user-controlled updates"
+  );
+  assert(
+    !swContent.includes(".then(() => self.skipWaiting())"),
+    "Service worker does NOT prematurely skip waiting during install to avoid breaking active forms"
+  );
+  assert(
+    swContent.includes("caches.delete"),
+    "Service worker safely cleans obsolete caches during activation"
+  );
+  assert(
+    swContent.includes('name.startsWith("foundit-")'),
+    "Service worker activation deletes only obsolete caches owned by Foundit"
+  );
+
+  // 6h: PWA Non-Intrusive Update Toast Verification
+  const updateToastPath = path.resolve(process.cwd(), "components/pwa/PwaUpdateToast.tsx");
+  assert(fs.existsSync(updateToastPath), "PwaUpdateToast component exists on disk");
+  const updateToastContent = fs.readFileSync(updateToastPath, "utf-8");
+  assert(
+    updateToastContent.includes("Update Available"),
+    "PwaUpdateToast contains 'Update Available' notification title"
+  );
+  assert(
+    updateToastContent.includes("Update Now"),
+    "PwaUpdateToast contains 'Update Now' explicit action button"
+  );
+  assert(
+    layoutContent.includes("<PwaUpdateToast />"),
+    "Root layout (app/layout.tsx) mounts <PwaUpdateToast /> inside PwaProvider"
+  );
 
   // ─── Summary ─────────────────────────────────────────────────────────────
   console.log("\n=======================================================");

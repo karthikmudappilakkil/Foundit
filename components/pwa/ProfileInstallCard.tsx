@@ -1,18 +1,21 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Download, CheckCircle2, X } from "lucide-react";
+import { Download, CheckCircle2, X, RefreshCw } from "lucide-react";
 import { usePwa } from "./PwaContext";
 import { Button } from "@/components/ui/Button";
 
 export function ProfileInstallCard() {
   const {
     isInstalled,
+    isStandalone,
     triggerInstall,
     instructionModal,
     platform,
     isIOSSafari,
     isIOSOther,
+    isUpdateAvailable,
+    applyUpdate,
   } = usePwa();
   const [isInstalling, setIsInstalling] = useState(false);
 
@@ -66,9 +69,21 @@ export function ProfileInstallCard() {
           </div>
         </div>
 
-        {/* Action Button / Installed Badge */}
+        {/* Action Button / Installed Badge / Update Available */}
         <div className="w-full sm:w-auto flex items-center justify-end flex-shrink-0 pt-1 sm:pt-0">
-          {isInstalled ? (
+          {isUpdateAvailable ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5 flex-shrink-0" />}
+              onClick={applyUpdate}
+              className="w-full sm:w-auto whitespace-nowrap bg-zinc-900 hover:bg-black text-white"
+              aria-label="Update Foundit Application"
+            >
+              Update Available
+            </Button>
+          ) : isInstalled ? (
             <div
               role="status"
               aria-label="Foundit is already installed on this device"

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
+import { PwaUpdateToast } from "@/components/pwa/PwaUpdateToast";
 import { PwaProvider } from "@/components/pwa/PwaContext";
 
 export const viewport: Viewport = {
@@ -45,6 +46,7 @@ export default function RootLayout({
             {children}
           </div>
           <PwaInstallPrompt />
+          <PwaUpdateToast />
         </PwaProvider>
       </body>
     </html>

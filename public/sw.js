@@ -1,8 +1,8 @@
 // Foundit — Campus Lost & Found
 // Production Service Worker
-// Version: 1.0.1
+// Version: 1.0.2
 
-const CACHE_NAME = "foundit-static-v2";
+const CACHE_NAME = "foundit-static-v3";
 
 const isDev =
   self.location.hostname === "localhost" ||
@@ -21,6 +21,10 @@ const PRECACHE_ASSETS = [
   "/icons/icon.svg",
 ];
 
+// 1. Install event: Precache safe static assets
+// NOTE: We deliberately do NOT call self.skipWaiting() here automatically.
+// The new service worker enters the "waiting" state so active users filling forms,
+// reviewing items, or submitting claims are never interrupted by unexpected page reloads.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -30,10 +34,20 @@ self.addEventListener("install", (event) => {
           console.warn("[Foundit SW] Pre-caching static assets warning:", err);
         });
       })
-      .then(() => self.skipWaiting())
   );
 });
 
+// 2. Safe activation via client message:
+// When the user taps "Update Now", the client sends { type: "SKIP_WAITING" }.
+// The waiting worker calls skipWaiting() explicitly.
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
+// 3. Activate event: Clean up old Foundit cache buckets and claim clients
+// Specifically filters for caches prefixed with "foundit-" to avoid deleting unrelated storage entries.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
@@ -41,8 +55,11 @@ self.addEventListener("activate", (event) => {
       .then((cacheNames) => {
         return Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME)
-            .map((name) => caches.delete(name))
+            .filter((name) => name.startsWith("foundit-") && name !== CACHE_NAME)
+            .map((name) => {
+              console.log("[Foundit SW] Cleaning obsolete Foundit cache:", name);
+              return caches.delete(name);
+            })
         );
       })
       .then(() => self.clients.claim())

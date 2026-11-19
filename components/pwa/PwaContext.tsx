@@ -6,6 +6,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
@@ -24,6 +25,7 @@ export type PwaPlatform =
 
 export interface PwaContextValue {
   isInstalled: boolean;
+  isStandalone: boolean;
   isInstallable: boolean;
   platform: PwaPlatform;
   isIOS: boolean;
@@ -43,6 +45,11 @@ export interface PwaContextValue {
     open: (type: "ios-safari" | "ios-other" | "browser-menu") => void;
     close: () => void;
   };
+  // Deployed update lifecycle controls
+  isUpdateAvailable: boolean;
+  isUpdateToastDismissed: boolean;
+  dismissUpdateToast: () => void;
+  applyUpdate: () => void;
 }
 
 const DISMISSAL_KEY = "foundit_pwa_dismissed_until";
@@ -54,7 +61,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+
+  // Real-time standalone detection: is the user actively in the installed PWA window?
+  const [isStandalone, setIsStandalone] = useState(false);
+  // Session-only install state: tracks if user just installed during THIS active tab session
+  const [justInstalled, setJustInstalled] = useState(false);
+
   const [isPopupVisible, setIsPopupVisible] = useState(false);
   const [platform, setPlatform] = useState<PwaPlatform>("other");
   const [isIOS, setIsIOS] = useState(false);
@@ -64,28 +76,43 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     "ios-safari" | "ios-other" | "browser-menu" | null
   >(null);
 
-  // Initialize environment, detect standalone state, platform, and service worker
+  // Update lifecycle state
+  const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [isUpdateToastDismissed, setIsUpdateToastDismissed] = useState(false);
+  const swRegRef = useRef<ServiceWorkerRegistration | null>(null);
+
+  // Installed is true if running in standalone mode OR if user installed during this active session.
+  // CRITICAL: We NEVER persist an "installed" flag in localStorage because browser APIs cannot detect
+  // when a user subsequently uninstalls the app from their home screen.
+  const isInstalled = isStandalone || justInstalled;
+
+  // Initialize environment, detect standalone state, platform, and service worker update lifecycle
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // 1. Detect if running in standalone PWA window
+    // 1. Proactively purge any legacy persistent installed flag from previous versions
+    try {
+      localStorage.removeItem("foundit_pwa_installed");
+    } catch {
+      // Safe storage access fallback
+    }
+
+    // 2. Detect if actively running in standalone PWA window
     const checkStandalone = () => {
       const isStandaloneMode =
         window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as unknown as { standalone?: boolean }).standalone ===
           true ||
-        document.referrer.includes("android-app://") ||
-        localStorage.getItem("foundit_pwa_installed") === "true";
+        document.referrer.includes("android-app://");
 
-      if (isStandaloneMode) {
-        setIsInstalled(true);
-      }
+      setIsStandalone(isStandaloneMode);
       return isStandaloneMode;
     };
 
-    const standalone = checkStandalone();
+    checkStandalone();
 
-    // 2. Platform Detection
+    // 3. Platform Detection
     const ua = window.navigator.userAgent;
     const isIosDevice =
       /iPad|iPhone|iPod/.test(ua) ||
@@ -116,31 +143,37 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       setPlatform("other");
     }
 
-    // 3. Register Service Worker with complete-state guard
-    if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
-      if (typeof caches !== "undefined") {
-        caches.delete("foundit-static-v1");
-      }
-    }
-
+    // 4. Register Service Worker with safe update detection and lifecycle handling
     if ("serviceWorker" in navigator) {
       const registerSW = () => {
         navigator.serviceWorker
           .register("/sw.js")
           .then((reg) => {
-            reg.onupdatefound = () => {
-              const installingWorker = reg.installing;
-              if (installingWorker) {
-                installingWorker.onstatechange = () => {
-                  if (
-                    installingWorker.state === "installed" &&
-                    navigator.serviceWorker.controller
-                  ) {
-                    console.debug("[Foundit PWA] New version available.");
-                  }
-                };
-              }
-            };
+            swRegRef.current = reg;
+
+            // Check if there is already a waiting worker waiting to activate
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              setWaitingWorker(reg.waiting);
+              setIsUpdateAvailable(true);
+            }
+
+            // Listen for new service worker installation
+            reg.addEventListener("updatefound", () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+
+              newWorker.addEventListener("statechange", () => {
+                // If installed and an existing controller is already managing clients,
+                // a new version is waiting for activation
+                if (
+                  newWorker.state === "installed" &&
+                  navigator.serviceWorker.controller
+                ) {
+                  setWaitingWorker(newWorker);
+                  setIsUpdateAvailable(true);
+                }
+              });
+            });
           })
           .catch((err) => {
             console.debug("[Foundit PWA] Service worker registration:", err);
@@ -154,7 +187,21 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // 4. Capture native beforeinstallprompt (single listener)
+    // Periodic and visibility-based update checks
+    const triggerUpdateCheck = () => {
+      swRegRef.current?.update().catch(() => {});
+    };
+
+    const updateInterval = setInterval(triggerUpdateCheck, 60 * 60 * 1000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        triggerUpdateCheck();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // 5. Capture native beforeinstallprompt (single listener)
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -165,26 +212,23 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       handleBeforeInstallPrompt
     );
 
-    // 5. Listen for successful installation (single listener)
+    // 6. Listen for successful installation (session runtime only)
     const handleAppInstalled = () => {
-      setIsInstalled(true);
+      // Set session runtime state — NOT persistent in localStorage!
+      // If the user uninstalls later and opens browser again, fresh session starts with false.
+      setJustInstalled(true);
       setIsPopupVisible(false);
       setDeferredPrompt(null);
       setModalType(null);
-      try {
-        localStorage.setItem("foundit_pwa_installed", "true");
-      } catch {
-        // Safe storage fallback
-      }
     };
 
     window.addEventListener("appinstalled", handleAppInstalled);
 
-    // Listen to display-mode changes
+    // 7. Listen to display-mode changes (e.g. user moves window into standalone or vice-versa)
     const mediaQuery = window.matchMedia("(display-mode: standalone)");
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
+      setIsStandalone(e.matches);
       if (e.matches) {
-        setIsInstalled(true);
         setIsPopupVisible(false);
       }
     };
@@ -193,6 +237,8 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     }
 
     return () => {
+      clearInterval(updateInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener(
         "beforeinstallprompt",
         handleBeforeInstallPrompt
@@ -259,6 +305,40 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     setModalType(null);
   }, []);
 
+  // Safe update activation: User explicitly accepts update
+  const applyUpdate = useCallback(() => {
+    let refreshing = false;
+    const handleControllerChange = () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    };
+
+    navigator.serviceWorker?.addEventListener(
+      "controllerchange",
+      handleControllerChange,
+      { once: true }
+    );
+
+    const targetWorker = waitingWorker || swRegRef.current?.waiting;
+    if (targetWorker) {
+      targetWorker.postMessage({ type: "SKIP_WAITING" });
+    } else {
+      navigator.serviceWorker?.getRegistration().then((reg) => {
+        if (reg?.waiting) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        } else {
+          window.location.reload();
+        }
+      });
+    }
+  }, [waitingWorker]);
+
+  const dismissUpdateToast = useCallback(() => {
+    setIsUpdateToastDismissed(true);
+  }, []);
+
   // Universal installation trigger callable from popup or Profile button
   const triggerInstall = useCallback(async (): Promise<{
     outcome: "accepted" | "dismissed" | "modal_opened" | "already_installed";
@@ -273,11 +353,8 @@ export function PwaProvider({ children }: { children: ReactNode }) {
         await deferredPrompt.prompt();
         const choice = await deferredPrompt.userChoice;
         if (choice.outcome === "accepted") {
-          setIsInstalled(true);
+          setJustInstalled(true);
           setIsPopupVisible(false);
-          try {
-            localStorage.setItem("foundit_pwa_installed", "true");
-          } catch {}
           setDeferredPrompt(null);
           return { outcome: "accepted" };
         } else {
@@ -314,6 +391,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     <PwaContext.Provider
       value={{
         isInstalled,
+        isStandalone,
         isInstallable: !isInstalled,
         platform,
         isIOS,
@@ -329,6 +407,10 @@ export function PwaProvider({ children }: { children: ReactNode }) {
           open: openInstructionModal,
           close: closeInstructionModal,
         },
+        isUpdateAvailable,
+        isUpdateToastDismissed,
+        dismissUpdateToast,
+        applyUpdate,
       }}
     >
       {children}
