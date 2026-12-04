@@ -90,7 +90,7 @@ export default function LoginPage() {
           );
         } else if (err === "domain_not_allowed") {
           setError(
-            "Your email domain is not authorized for campus access. Please sign in with an approved institutional Google account."
+            "Please sign in using your official CCE college email address (@cce.edu.in)."
           );
         } else {
           setError("Google sign-in could not be completed. Please try again.");

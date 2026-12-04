@@ -338,81 +338,36 @@ export default function ProfilePage() {
                       Roll No: {user.studentId || "Not set"}
                     </span>
                     <span className="text-xs font-medium">
-                      {user.enrollmentStatus === "in_person_verified" ? (
-                        <span className="text-zinc-900 font-bold">
-                          ✓ Physical College ID Verified (Room 102)
-                        </span>
-                      ) : (
-                        <span className="text-zinc-600 font-medium">
-                          ⚠ In-Person ID Check Pending (Room 102)
-                        </span>
-                      )}
+                      <span className="text-zinc-900 font-bold">
+                        ✓ College Email Verified (@cce.edu.in)
+                      </span>
                     </span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Student Privilege & Enrollment Verification Card */}
+            {/* Student Privilege & College Email Verification Card */}
             {user.role === "student" && (
-              <div
-                className={`p-4 rounded-2xl border flex flex-col gap-2.5 ${
-                  user.enrollmentStatus === "in_person_verified"
-                    ? "bg-white border-zinc-200"
-                    : "bg-zinc-100/80 border-zinc-200"
-                }`}
-              >
+              <div className="p-4 rounded-2xl border bg-white border-zinc-200 shadow-subtle flex flex-col gap-2.5">
                 <div className="flex items-start gap-2.5">
-                  {user.enrollmentStatus === "in_person_verified" ? (
-                    <CheckCircle2 className="w-4 h-4 text-zinc-900 flex-shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 text-zinc-700 flex-shrink-0 mt-0.5" />
-                  )}
+                  <CheckCircle2 className="w-4 h-4 text-zinc-900 flex-shrink-0 mt-0.5" />
                   <div className="flex flex-col gap-1 min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <strong className="text-xs font-bold text-zinc-900">
-                        {user.enrollmentStatus === "in_person_verified"
-                          ? "Student Verified Privileges"
-                          : "Physical College ID Check"}
+                        Student Verified Privileges
                       </strong>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-zinc-200 text-zinc-800">
-                        {user.enrollmentStatus === "in_person_verified"
-                          ? "Verified"
-                          : "Pending Check"}
+                        Verified
                       </span>
                     </div>
 
-                    {user.enrollmentStatus === "in_person_verified" ? (
-                      <p className="text-[11px] text-zinc-600 leading-relaxed">
-                        Your enrollment is verified. You have authorized access to submit reports, log found property, and file ownership claims.
-                        {user.verifiedAt && (
-                          <span className="block text-[10px] text-zinc-500 mt-0.5">
-                            Verified on {new Date(user.verifiedAt).toLocaleDateString()} at Room 102.
-                          </span>
-                        )}
-                      </p>
-                    ) : (
-                      <div className="flex flex-col gap-1.5 mt-0.5">
-                        <p className="text-[11px] text-zinc-600 leading-relaxed">
-                          To protect against fraudulent claims, Foundit requires physical student ID verification before unlocking reporting and claiming.
-                        </p>
-
-                        <div className="p-2.5 rounded-xl bg-white border border-zinc-200 flex items-start gap-2 text-xs">
-                          <MapPin className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0 mt-0.5" />
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-zinc-900 text-[11px]">
-                              Verification Desk:
-                            </span>
-                            <span className="text-[11px] text-zinc-700">
-                              Lost &amp; Found Office · Room 102 (Admin Block)
-                            </span>
-                            <span className="text-[10px] text-zinc-500 mt-0.5">
-                              Present your plastic college ID card to administration staff for verification.
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <p className="text-[11px] text-zinc-600 leading-relaxed">
+                      Your enrollment is verified. You have authorized access to submit reports, log found property, and file ownership claims.
+                      <span className="block text-[10px] text-zinc-500 mt-0.5">
+                        Verified via official CCE college email account (@cce.edu.in).
+                      </span>
+                    </p>
                   </div>
                 </div>
               </div>

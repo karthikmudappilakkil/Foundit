@@ -402,25 +402,60 @@ export function isConfiguredAdmin(email: string, adminEmailsOverride?: string): 
 }
 
 /**
+ * Official Christ College of Engineering email domain.
+ * All ordinary student access requires verified ownership of an address under this domain.
+ */
+export const COLLEGE_EMAIL_DOMAIN = "cce.edu.in";
+
+/**
+ * Validates whether an email strictly belongs to the official CCE college domain (@cce.edu.in).
+ * - Trims whitespace and compares domains case-insensitively.
+ * - Rejects non-college domains (e.g. gmail.com, yahoo.com, outlook.com).
+ * - Rejects deceptive lookalike domains (e.g. student@cce.edu.in.example.com, student@fakecce.edu.in).
+ */
+export function isCollegeEmail(email: string): boolean {
+  if (!email || typeof email !== "string") return false;
+  const trimmed = email.trim().toLowerCase();
+  const atIndex = trimmed.lastIndexOf("@");
+  if (atIndex === -1 || atIndex === 0 || atIndex !== trimmed.indexOf("@")) {
+    return false; // Must contain exactly one '@' character and a non-empty local-part
+  }
+  const localPart = trimmed.slice(0, atIndex);
+  const domainPart = trimmed.slice(atIndex + 1);
+  if (!localPart || !domainPart) return false;
+  return domainPart === COLLEGE_EMAIL_DOMAIN;
+}
+
+/**
+ * Evaluates whether an authenticated Google user is authorized to sign into Foundit:
+ * 1. Configured administrators in ADMIN_EMAILS are always allowed, preserving existing admin accounts.
+ * 2. All other users must possess a verified official college email address (@cce.edu.in).
+ */
+export function isAllowedForLogin(email: string, adminEmailsOverride?: string): boolean {
+  if (isConfiguredAdmin(email, adminEmailsOverride)) {
+    return true; // Configured administrators are always authorized
+  }
+  return isCollegeEmail(email);
+}
+
+/**
  * Evaluates whether an email belongs to an allowed institutional email domain.
- * If allowedDomains is empty or unset, all valid email domains are permitted (initial open policy).
- * Multiple domains can be comma-separated (e.g., 'college.ac.in, alumni.college.ac.in').
- * NOTE: Per campus security policy, email domain matching does NOT substitute for physical ID verification.
+ * If custom allowedDomainsOverride is provided, checks that list.
+ * Otherwise, enforces the college email domain restriction (@cce.edu.in) alongside admin allowlisting.
  */
 export function isAllowedEmailDomain(email: string, allowedDomainsOverride?: string): boolean {
-  const rawAllowed =
-    allowedDomainsOverride !== undefined
-      ? allowedDomainsOverride
-      : getEnv().ALLOWED_EMAIL_DOMAINS;
-  if (!rawAllowed || !rawAllowed.trim()) {
-    return true; // No restriction configured; permit all valid Google domains
+  if (allowedDomainsOverride !== undefined) {
+    if (!allowedDomainsOverride.trim()) {
+      return true; // Explicitly empty override permits all (for specific test assertions)
+    }
+    const emailDomain = email.toLowerCase().trim().split("@")[1];
+    if (!emailDomain) return false;
+    const allowed = allowedDomainsOverride
+      .split(",")
+      .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+      .filter(Boolean);
+    return allowed.length === 0 || allowed.includes(emailDomain);
   }
-  const emailDomain = email.toLowerCase().trim().split("@")[1];
-  if (!emailDomain) return false;
-  const allowed = rawAllowed
-    .split(",")
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
-    .filter(Boolean);
-  return allowed.length === 0 || allowed.includes(emailDomain);
+  return isAllowedForLogin(email);
 }
 

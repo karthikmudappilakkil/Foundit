@@ -225,12 +225,6 @@ export function ItemDetailFooter({
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                {!isEnrollmentVerified && (
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-700 bg-zinc-100 px-3 py-1.5 rounded-xl border border-zinc-200 font-medium">
-                    <AlertCircle className="w-4 h-4 text-zinc-800 flex-shrink-0" />
-                    <span>In-person student ID verification required for release</span>
-                  </div>
-                )}
                 <Link href={`/items/${itemId}/claim`} className="block w-full">
                   <Button variant="primary" fullWidth size="lg">
                     Claim Item

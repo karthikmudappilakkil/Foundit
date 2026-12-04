@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { User, IUser, UserRole, EnrollmentStatus, AuthProvider } from "@/models/User";
 import { getSession, setSessionCookie, clearSessionCookie } from "./session";
+import { isCollegeEmail } from "./google";
 
 /**
  * Limitations of Demo Mode:
@@ -163,6 +164,12 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       return null;
     }
 
+    // If student has an official college email address, their enrollment is certified by college email ownership
+    const isVerifiedCollegeStudent = user.role === "student" && isCollegeEmail(user.email);
+    const resolvedEnrollmentStatus = isVerifiedCollegeStudent
+      ? "in_person_verified"
+      : (user.enrollmentStatus || "unverified");
+
     return {
       id: user._id.toString(),
       name: user.name,
@@ -171,7 +178,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       googleId: user.googleId,
       studentId: user.studentId,
       isProfileComplete: Boolean(user.isProfileComplete),
-      enrollmentStatus: user.enrollmentStatus || "unverified",
+      enrollmentStatus: resolvedEnrollmentStatus,
       authProvider: user.authProvider || "demo",
       department: user.department,
       year: user.year,

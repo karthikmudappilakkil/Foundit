@@ -38,7 +38,6 @@ export default function ReportFoundPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittedItem, setSubmittedItem] = useState<any | null>(null);
   const [profileIncomplete, setProfileIncomplete] = useState(false);
-  const [enrollmentUnverified, setEnrollmentUnverified] = useState(false);
 
   useEffect(() => {
     async function checkUser() {
@@ -53,9 +52,6 @@ export default function ReportFoundPage() {
           if (data.user?.role === "student") {
             if (!data.user?.isProfileComplete) {
               setProfileIncomplete(true);
-            }
-            if (data.user?.enrollmentStatus !== "in_person_verified") {
-              setEnrollmentUnverified(true);
             }
           }
         }
@@ -252,24 +248,6 @@ export default function ReportFoundPage() {
           </div>
         )}
 
-        {enrollmentUnverified && (
-          <div className="p-3.5 rounded-xl bg-zinc-100 border border-zinc-200 text-xs text-zinc-800 flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <strong className="font-semibold text-zinc-900">
-                Physical College ID Verification Required
-              </strong>
-              <span className="text-[11px] text-zinc-600">
-                To report found items, visit the Lost &amp; Found Office (Room 102) with your physical student ID card to verify your enrollment.
-              </span>
-            </div>
-            <Link
-              href="/profile"
-              className="px-2.5 py-1 bg-zinc-900 hover:bg-black text-white rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors"
-            >
-              View Office
-            </Link>
-          </div>
-        )}
 
         {errorMessage && (
           <div className="p-3 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-800 flex items-start gap-2">
@@ -487,17 +465,12 @@ export default function ReportFoundPage() {
                 fullWidth
                 size="lg"
                 isLoading={isSubmitting}
-                disabled={isSubmitting || profileIncomplete || enrollmentUnverified}
+                disabled={isSubmitting || profileIncomplete}
                 onClick={handleSubmit}
               >
                 Submit Found Item
               </Button>
             </div>
-            {enrollmentUnverified && (
-              <p className="text-[11px] text-zinc-600 text-center mt-2">
-                Physical college ID verification required at Room 102 before submitting reports.
-              </p>
-            )}
           </div>
         )}
       </main>

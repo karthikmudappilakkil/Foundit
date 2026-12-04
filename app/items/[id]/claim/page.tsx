@@ -119,13 +119,6 @@ export default function SubmitClaimPage() {
             if (!data.user?.isProfileComplete) {
               setProfileIncomplete(true);
             }
-            if (data.user?.enrollmentStatus !== "in_person_verified") {
-              setClaimBlocked({
-                reason: "enrollment_unverified",
-                message:
-                  "Physical College ID Verification Required: To submit ownership claims, please visit the Lost & Found Office (Room 102) with your physical student ID card to verify your enrollment.",
-              });
-            }
           }
         }
       } catch {}
@@ -257,13 +250,6 @@ export default function SubmitClaimPage() {
               <Link href="/activity?tab=claims" className="w-full">
                 <Button variant="primary" fullWidth size="md">
                   View My Claims
-                </Button>
-              </Link>
-            ) : null}
-            {claimBlocked.reason === "enrollment_unverified" ? (
-              <Link href="/profile" className="w-full">
-                <Button variant="primary" fullWidth size="md">
-                  Room 102 Verification Notice
                 </Button>
               </Link>
             ) : null}

@@ -11,6 +11,8 @@ import {
   exchangeGoogleCode,
   verifyGoogleIdToken,
   isConfiguredAdmin,
+  isCollegeEmail,
+  isAllowedForLogin,
   isAllowedEmailDomain,
   GoogleTokenPayload,
 } from "@/lib/auth/google";
@@ -109,9 +111,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // 5.5 Check future institutional email domain restriction (if configured)
+    // 5.5 Institutional College Email Restriction (@cce.edu.in) & Admin Allowlist Guard
+    // Server-side policy: Only verified @cce.edu.in college email addresses and server-configured
+    // administrators are authorized. All personal Gmail, Yahoo, Outlook and other domains are rejected.
     currentStage = "domain_validation";
-    if (!isAllowedEmailDomain(tokenPayload.email)) {
+    if (!isAllowedForLogin(tokenPayload.email)) {
       const target = "/login?error=domain_not_allowed";
       return clearFlowCookie(NextResponse.redirect(new URL(target, req.url)));
     }
@@ -158,6 +162,8 @@ export async function GET(req: NextRequest) {
           : "student";
 
         const initials = computeInitials(tokenPayload.name);
+        // Verified @cce.edu.in ownership satisfies student enrollment eligibility without physical ID checks
+        const isVerifiedCollegeStudent = role === "student" && isCollegeEmail(tokenPayload.email);
 
         try {
           user = await User.create({
@@ -169,8 +175,8 @@ export async function GET(req: NextRequest) {
             year: role === "admin" ? "Staff" : "1st Year",
             avatarInitials: initials,
             authProvider: "google",
-            isProfileComplete: role === "admin", // Students must complete student onboarding
-            enrollmentStatus: "unverified",
+            isProfileComplete: role === "admin", // Students complete name/dept/year on profile
+            enrollmentStatus: isVerifiedCollegeStudent || role === "admin" ? "in_person_verified" : "unverified",
           });
         } catch (createErr: any) {
           if (createErr?.code === 11000) {
@@ -187,9 +193,18 @@ export async function GET(req: NextRequest) {
     } else {
       // Existing Google user returning:
       // Enforce role consistency: if email was added to ADMIN_EMAILS, update to admin; otherwise preserve DB role
+      let needsSave = false;
       if (isConfiguredAdmin(user.email) && user.role !== "admin") {
-        currentStage = "user_update";
         user.role = "admin";
+        needsSave = true;
+      }
+      // If a student account has an official college email, ensure enrollmentStatus reflects verified
+      if (user.role === "student" && user.enrollmentStatus !== "in_person_verified" && isCollegeEmail(user.email)) {
+        user.enrollmentStatus = "in_person_verified";
+        needsSave = true;
+      }
+      if (needsSave) {
+        currentStage = "user_update";
         await user.save();
       }
     }

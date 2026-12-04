@@ -652,8 +652,9 @@ async function runGoogleAuthTests() {
   assert(completeProfileBody.user?.isProfileComplete === true, "Live API: isProfileComplete updated to true on server");
   assert(completeProfileBody.user?.enrollmentStatus === "unverified", "Live API: enrollmentStatus remains unverified until in-person Room 102 check");
 
-  // Verify unverified student with completed profile is STILL blocked from reporting lost items
-  const unverifiedReportLostRes = await fetch(`${BASE_URL}/api/reports/lost`, {
+  // Under simplified student access, completing profile immediately enables reporting and claiming
+  // Physical Room 102 college verification is no longer required for ordinary student workflows.
+  const completeReportLostRes = await fetch(`${BASE_URL}/api/reports/lost`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -667,41 +668,9 @@ async function runGoogleAuthTests() {
       itemDate: new Date().toISOString(),
     }),
   });
-  assert(unverifiedReportLostRes.status === 403, "Live API: Unverified student with complete profile cannot report lost items (403 Forbidden)");
-  const unverifiedLostBody = await unverifiedReportLostRes.json();
-  assert(unverifiedLostBody.error?.includes("Room 102"), "Live API: Error explicitly instructs unverified student to visit Room 102");
-
-  // Verify unverified student with completed profile is blocked from reporting found items
-  const unverifiedReportFoundRes = await fetch(`${BASE_URL}/api/reports/found`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: `foundit_session=${incompleteStudentToken}`,
-    },
-    body: JSON.stringify({
-      name: "Water Bottle",
-      category: "water_bottles",
-      description: "Blue steel water bottle",
-      location: "Canteen",
-      itemDate: new Date().toISOString(),
-    }),
-  });
-  assert(unverifiedReportFoundRes.status === 403, "Live API: Unverified student with complete profile cannot report found items (403 Forbidden)");
-
-  // Verify unverified student with completed profile is blocked from submitting claims
-  const unverifiedClaimRes = await fetch(`${BASE_URL}/api/claims`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: `foundit_session=${incompleteStudentToken}`,
-    },
-    body: JSON.stringify({
-      itemId: sampleFoundItem._id.toString(),
-      descriptionProof: "These keys belong to my dorm room and bike lock with blue lanyard",
-      lossDateLocation: "Lost near Main Gate",
-    }),
-  });
-  assert(unverifiedClaimRes.status === 403, "Live API: Unverified student with complete profile cannot submit claims (403 Forbidden)");
+  assert(completeReportLostRes.status === 201, "Live API: Student with complete profile can report lost items without physical verification (201 Created)");
+  const lostBody = await completeReportLostRes.json();
+  if (lostBody.item?.id) cleanupItemIds.push(lostBody.item.id);
 
   // Admin verifies Student 1
   const adminToken = await createSessionToken({

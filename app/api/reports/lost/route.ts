@@ -29,15 +29,8 @@ export async function POST(req: NextRequest) {
           { status: 403 }
         );
       }
-      if (currentUser.enrollmentStatus !== "in_person_verified") {
-        return NextResponse.json(
-          {
-            error:
-              "Physical college ID verification required: Please visit the Lost & Found Office (Room 102) to verify your student enrollment before reporting lost items.",
-          },
-          { status: 403 }
-        );
-      }
+      // Note: Physical college ID verification at Room 102 is no longer required.
+      // Verified @cce.edu.in college email ownership satisfies student eligibility.
     }
 
     const body = await req.json();
