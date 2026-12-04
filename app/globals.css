@@ -26,6 +26,7 @@ body {
   overflow-x: hidden;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Responsive Institutional Application Container */
@@ -33,10 +34,46 @@ body {
 .app-frame {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #ffffff;
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * Installed PWA gesture & viewport protections (scoped to standalone mode so
+ * desktop and normal mobile browser tabs keep unrestricted zoom behavior).
+ */
+@media (display-mode: standalone) {
+  html,
+  body {
+    /*
+     * Disables double-tap zoom (iOS Safari & Android Chrome) and accidental
+     * pinch-to-zoom (Android Chrome) while preserving vertical & horizontal scroll.
+     */
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  [role="button"],
+  label,
+  select,
+  summary {
+    touch-action: manipulation;
+  }
+}
+
+/* Prevent iOS Safari standalone viewport auto-zoom when focusing inputs < 16px */
+@media (display-mode: standalone) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
 }
 
 /* Safe area padding utilities for iOS, dynamic island, and notch devices */
